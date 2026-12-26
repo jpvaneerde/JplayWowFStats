@@ -41,7 +41,7 @@ order = [
   "improved_sunder_armor", "improved_sunder_armor",                             # 41-42
   "anticipation", "anticipation", "anticipation", "anticipation", "anticipation",  # 43-47
   "improved_shield_wall", "improved_shield_wall",                               # 48-49
-  "iron_will", "iron_will", "iron_will", "iron_will", "iron_will",              # 50-54
+  "iron_will", "iron_will", "iron_will", "improved_disarm", "improved_disarm",              # 50-54
   "deflection", "deflection", "deflection", "deflection", "deflection",        # 55-59
   "improved_heroic_strike",                                                     # 60
 ]

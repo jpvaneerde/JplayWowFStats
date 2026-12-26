@@ -23,27 +23,27 @@ gear = "plate_2h"
 rotation = "arms_2h"
 
 order = [
-  "improved_rend", "improved_rend", "improved_rend",                            # 10-12
-  "deflection", "deflection",                                                   # 13-14
-  "improved_tactical_mastery", "improved_tactical_mastery", "improved_tactical_mastery",
-  "improved_tactical_mastery", "improved_tactical_mastery",                     # 15-19
-  "anger_management",                                                           # 20
-  "deep_wounds", "deep_wounds", "deep_wounds",                                  # 21-23
-  "improved_overpower",                                                         # 24
-  "spearing_strike",                                                            # 25
-  "two_handed_weapon_specialization", "two_handed_weapon_specialization",
-  "two_handed_weapon_specialization",                                           # 26-28
-  "improved_overpower",                                                         # 29
-  "sweeping_strikes",                                                           # 30
-  "bloodthrill", "bloodthrill", "bloodthrill", "bloodthrill", "bloodthrill",    # 31-35
-  "weaponmaster", "weaponmaster", "weaponmaster",                               # 36-38
-  "impale",                                                                     # 39
-  "mortal_strike",                                                              # 40
-  "impale", "weaponmaster", "weaponmaster",                                     # 41-43
-  "improved_heroic_strike", "improved_heroic_strike", "improved_heroic_strike", # 44-46
-  "improved_charge", "improved_charge",                                         # 47-48
-  "improved_slam", "improved_slam",                                             # 49-50
-  "improved_hamstring", "improved_hamstring", "improved_hamstring",             # 51-53
-  "deflection", "deflection", "deflection",                                     # 54-56
-  "cruelty", "cruelty", "cruelty", "cruelty",                                   # 57-60
+  "improved_rend", "improved_rend", "improved_rend",  # 10-12
+  "deflection", "deflection",  # 13-14
+  "improved_tactical_mastery", "improved_tactical_mastery", "improved_tactical_mastery",  # 15-17
+  "improved_charge", "improved_charge",  # 18-19
+  "anger_management",  # 20
+  "deep_wounds", "deep_wounds", "deep_wounds",  # 21-23
+  "improved_overpower",  # 24
+  "spearing_strike",  # 25
+  "two_handed_weapon_specialization", "two_handed_weapon_specialization", "two_handed_weapon_specialization",  # 26-28
+  "improved_overpower",  # 29
+  "sweeping_strikes",  # 30
+  "bloodthrill", "bloodthrill",  # 31-32
+  "improved_heroic_strike", "improved_heroic_strike", "improved_heroic_strike",  # 33-35
+  "weaponmaster", "weaponmaster", "weaponmaster",  # 36-38
+  "impale",  # 39
+  "mortal_strike",  # 40
+  "impale", "weaponmaster", "weaponmaster",  # 41-43
+  "deflection", "deflection", "deflection",  # 44-46
+  "cruelty", "cruelty",  # 47-48
+  "improved_slam", "improved_slam",  # 49-50
+  "improved_hamstring", "improved_hamstring", "improved_hamstring",  # 51-53
+  "cruelty", "cruelty", "cruelty",  # 54-56
+  "booming_voice", "booming_voice", "booming_voice", "booming_voice",  # 57-60
 ]

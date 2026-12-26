@@ -20,7 +20,7 @@ order = [
   "death_wish", "gore_drinker", "gore_drinker",                                 # 35-37
   "improved_berserker_rage", "improved_berserker_rage", "furious_precision",    # 38-40
   "flurry", "flurry", "flurry", "piercing_howl", "bloodthirst",                 # 41-45
-  "iron_will", "iron_will", "iron_will", "iron_will", "iron_will",              # 46-50
+  "iron_will", "iron_will", "iron_will", "booming_voice", "booming_voice",              # 46-50
   "improved_bloodrage", "improved_bloodrage",                                   # 51-52
   "anticipation", "anticipation", "anticipation", "anticipation", "anticipation",  # 53-57
   "last_stand", "improved_disarm", "improved_disarm",                           # 58-60

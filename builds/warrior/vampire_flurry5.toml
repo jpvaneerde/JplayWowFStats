@@ -8,6 +8,7 @@ gear = "plate_dw"
 rotation = "fury_dw"
 
 [talents]
+booming_voice = 4
 cruelty = 5
 unbridled_wrath = 5
 furious_precision = 3
@@ -18,9 +19,9 @@ dual_wield_specialization = 5
 death_wish = 1
 improved_berserker_rage = 2
 gore_drinker = 2
-flurry = 5
+flurry = 3
 bloodthirst = 1
 improved_bloodrage = 2
-iron_will = 5
+iron_will = 3
 anticipation = 5
 last_stand = 1

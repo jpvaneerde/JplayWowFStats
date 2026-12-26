@@ -34,15 +34,15 @@ order = [
   "dual_wield_specialization", "dual_wield_specialization",                     # 25-29
   "death_wish",                                                                 # 30
   "enrage", "enrage", "enrage", "enrage", "enrage",                             # 31-35
-  "flurry", "flurry", "flurry", "flurry",                                       # 36-39
+  "flurry", "flurry", "flurry", "booming_voice",                                       # 36-39
   "bloodthirst",                                                                # 40
-  "flurry",                                                                     # 41
+  "booming_voice",                                                                     # 41
   "improved_execute", "improved_execute",                                       # 42-43
   "raging_blows",                                                               # 44
   "improved_heroic_strike", "improved_heroic_strike", "improved_heroic_strike", # 45-47
   "improved_rend", "improved_rend", "improved_rend",                            # 48-50
   "improved_tactical_mastery", "improved_tactical_mastery", "improved_tactical_mastery",
-  "improved_tactical_mastery", "improved_tactical_mastery",                     # 51-55
+  "booming_voice", "deflection",                     # 51-55
   "anger_management",                                                           # 56
   "deep_wounds", "deep_wounds", "deep_wounds",                                  # 57-59
   "booming_voice",                                                              # 60
