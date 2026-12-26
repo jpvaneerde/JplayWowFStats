@@ -38,4 +38,5 @@ The full simulator (talent builds, comparisons) is at http://localhost:8080.
 
     node --test tests/web/statlib.test.mjs
 
-The other files in `tests/web` come with the engine and need it built.
+The other files in `tests/web` come with the engine. They fail at present, and the cause
+has not been checked.
