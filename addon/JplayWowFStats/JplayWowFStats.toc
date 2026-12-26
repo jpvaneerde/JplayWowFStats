@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: JplayWowFStats
-## Notes: Exports your stats, talents and gear for the JplayWowFStats simulator. Type /jws
+## Notes: Exports your stats, talents and gear for stats.jplay.cloud. Type /jws
 ## Author: Jan Pieter van Eerde
-## Version: 0.1.0
+## Version: 0.1.1
 
 Export.lua
