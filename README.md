@@ -24,13 +24,18 @@ run in the game.
 
 The full simulator (talent builds, comparisons) is at http://localhost:8080.
 
+## Gear suggestions
+
+After weights are calculated, `stats.html` ranks items per slot and filters by
+loot source. Item data is `web/geardb.json`; refresh it with
+`tools/build_gear.py` (see the top of that file). One slot at a time: hit caps,
+set bonuses and item effects are not counted.
+
 ## Deployment
 
 https://stats.jplay.cloud, from the `wowstats` app in jpvaneerde/argocd.
 Build the image by hand: Actions tab, `image`, Run workflow. It pushes
-`ghcr.io/jpvaneerde/jplaywowfstats`. After a new build, restart the deployment:
-
-    kubectl -n wowstats rollout restart deployment wowstats
+`ghcr.io/jpvaneerde/jplaywowfstats`. To roll it out, set `newTag` to `sha-<commit>` in the app's kustomization.
 
 ## What to check first
 
@@ -44,7 +49,7 @@ Build the image by hand: Actions tab, `image`, Run workflow. It pushes
 
 ## Tests
 
-    node --test tests/web/statlib.test.mjs
+    node --test tests/web/statlib.test.mjs tests/web/gearlib.test.mjs
 
 The other files in `tests/web` come with the engine. They fail at present, and the cause
 has not been checked.

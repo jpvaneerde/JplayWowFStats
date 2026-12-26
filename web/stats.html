@@ -3,51 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JplayWowFStats: stat weights</title>
-  <style>
-    body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; background: #0d0b09; color: #eee; }
-    a { color: #ffd100; }
-    textarea, select { width: 100%; box-sizing: border-box; background: #1a1714; color: #eee; border: 1px solid #555; padding: .5rem; }
-    button { padding: .4rem 1rem; margin: .5rem 0; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #333; }
-    .off { color: #ff6060; }
-    .unclear { color: #999; }
-    #error { color: #ff6060; }
-  </style>
+  <title>JplayWowFStats: gear and stat weights</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="stats.css">
   <script type="module" src="stats.js"></script>
 </head>
 <body>
-  <h1>Stat weights</h1>
-  <p><a href="index.html">Full simulator</a></p>
-  <p>In game, type <b>/jws</b>, copy the line and paste it here.</p>
-  <textarea id="export" rows="4" aria-label="Addon export"></textarea>
-  <button id="load" type="button">Load character</button>
-  <p id="error" role="alert"></p>
+  <nav>
+    <span class="brand">Jplay<b>WowF</b>Stats</span>
+    <a href="index.html">Full simulator</a>
+  </nav>
+  <main>
+    <section class="panel">
+      <h2><i>1</i> Import</h2>
+      <p class="hint">In game, type <code>/jws</code>, copy the line and paste it here.</p>
+      <textarea id="export" rows="3" aria-label="Addon export" placeholder='{"format":"JplayWowFStats", …}'></textarea>
+      <button id="load" type="button" class="primary">Load character</button>
+      <p id="error" role="alert"></p>
+    </section>
 
-  <section id="check" hidden>
-    <h2 id="who"></h2>
-    <ul id="notes"></ul>
-    <p>Red rows differ from your character sheet; the weights are less reliable until they match.
-      Log out of buffs before exporting.</p>
-    <table id="sheet"></table>
-    <h2>Test</h2>
-    <select id="scenario" aria-label="Test"></select>
-    <p><label>Fights per stat
-      <select id="reps" style="width:auto">
-        <option value="200">200 (quick)</option>
-        <option value="800" selected>800</option>
-        <option value="3200">3200 (precise)</option>
-      </select></label></p>
-    <button id="run" type="button">Calculate weights</button>
-    <span id="progress"></span>
-  </section>
+    <div class="columns">
+      <section id="check" class="panel" hidden>
+        <h2><i>2</i> <span id="who"></span></h2>
+        <ul id="notes" class="hint"></ul>
+        <details>
+          <summary>Compare with your character sheet</summary>
+          <p class="hint">Red rows differ; the weights are less reliable until they match. Export without buffs.</p>
+          <table id="sheet"></table>
+        </details>
+        <label class="field">Fight type <select id="scenario"></select></label>
+        <label class="field">Fights per stat
+          <select id="reps">
+            <option value="200">200 (quick)</option>
+            <option value="800" selected>800</option>
+            <option value="3200">3200 (precise)</option>
+          </select></label>
+        <button id="run" type="button" class="primary">Calculate weights</button>
+        <span id="progress" class="hint"></span>
+      </section>
 
-  <section id="results" hidden>
-    <h2 id="headline"></h2>
-    <table id="weights"></table>
-    <p>Grey rows are within the noise: run more fights, or the stat does little here.
-      “±” is the 95% range.</p>
-  </section>
+      <section id="results" class="panel" hidden>
+        <h2><i>3</i> Stat weights</h2>
+        <p id="headline" class="hint"></p>
+        <table id="weights"></table>
+        <p class="hint">Grey rows are within the noise. “±” is the 95% range.</p>
+      </section>
+    </div>
+
+    <section id="gear" hidden>
+      <div class="gearhead">
+        <h2><i>4</i> Gear</h2>
+        <div class="total">Possible gain <b id="total">+0</b></div>
+      </div>
+      <div class="panel filters">
+        <div id="chips" class="chips" role="group" aria-label="Loot sources"></div>
+        <label class="field">Dungeon or raid <select id="place"></select></label>
+        <label class="field">Highest required level <input id="level" type="number" min="1" max="60"></label>
+        <details>
+          <summary>Adjust weights</summary>
+          <div id="edit" class="edit"></div>
+        </details>
+      </div>
+      <div id="slots" class="slots"></div>
+      <p class="hint">Gains are in points of your reference stat, one slot at a time. Caps (such as hit), set bonuses and item effects are not counted. <span id="dbinfo"></span></p>
+    </section>
+  </main>
 </body>
 </html>

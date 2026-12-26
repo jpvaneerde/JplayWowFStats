@@ -2,6 +2,7 @@
 import {
   parseExport, buildFromExport, compareSheet, defaultScenario, weightPlan, weightBuilds, weightsFrom,
 } from './statlib.js';
+import { showWeights, restore } from './gear.js';
 
 const $ = (id) => document.getElementById(id);
 let worker;
@@ -60,6 +61,7 @@ async function load() {
   $('error').textContent = '';
   $('results').hidden = true;
   $('check').hidden = true;
+  $('gear').hidden = true;
   try {
     data = parseExport($('export').value);
     const catalog = await call({ op: 'catalog' });
@@ -111,6 +113,17 @@ async function run() {
       cells: [r.label, r.weight === null ? '–' : num(r.weight), r.margin === null ? '–' : num(r.margin), r.per.toFixed(3)],
       cls: r.clear ? '' : 'unclear',
     })));
+    if (w.usable) {
+      showWeights({
+        export: $('export').value,
+        who: { class: info.build.class, race: info.build.race, level: info.build.level, spec: info.spec, caster: info.caster, name: info.build.name },
+        worn: data.items || [],
+        // a stat within the noise starts at zero; it can be changed by hand
+        weights: Object.fromEntries(w.rows.map((r) => [r.label, r.clear ? Math.max(0, Math.round(r.weight * 100) / 100) : 0])),
+      });
+    } else {
+      $('gear').hidden = true;
+    }
     $('results').hidden = false;
   } catch (e) {
     $('error').textContent = e.message;
@@ -122,3 +135,6 @@ async function run() {
 
 $('load').addEventListener('click', load);
 $('run').addEventListener('click', run);
+
+const saved = restore();
+if (saved) $('export').value = saved;

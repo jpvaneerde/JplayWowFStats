@@ -5,3 +5,7 @@ https://github.com/lovelaced/forever-sim
 Added here (2026-12-26): addon/JplayWowFStats, web/stats.html, web/stats.js,
 web/statlib.js, tests/web/statlib.test.mjs and the `imported` gear kit at the
 end of data/base/gear.toml. This project is GPL-3.0-or-later (see LICENSE).
+
+Also included: web/geardb.json, made by tools/build_gear.py from
+https://github.com/ZenialAddons/Zenial-Gear-Data (GPL-3.0; its sources are listed
+there: wago.tools, Questie, vmangos, AllTheThings).

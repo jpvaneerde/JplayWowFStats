@@ -163,6 +163,14 @@ export function weightPlan(info) {
     if (hunter || cls === 'paladin' || cls === 'shaman' || cls === 'druid') stats.push(step('Intellect', ['int'], 30));
     if (cls === 'paladin' || cls === 'shaman' || cls === 'druid') stats.push(step('Spell power', ['sp'], 40));
   }
+  if (role === 'tank') stats.push(step('Armor', ['armor'], 600));
+  // weapon damage is tried by raising the weapon the character holds
+  if (!caster) {
+    const hands = hunter ? [['ranged', 'Ranged DPS']] : [['mh', 'Weapon DPS'], ['oh', 'Off-hand DPS']];
+    for (const [slot, label] of hands) {
+      if (build.gear_override?.[slot]) stats.push({ ...step(label, [], 8), weapon: slot });
+    }
+  }
   return { reference, stats };
 }
 
@@ -170,6 +178,11 @@ export function weightBuilds(build, plan) {
   return [build, ...plan.stats.map((s) => {
     const gear = { ...build.gear_override };
     for (const k of s.keys) gear[k] = (gear[k] || 0) + s.delta;
+    if (s.weapon) {
+      const w = gear[s.weapon];
+      const add = s.delta * w.speed;
+      gear[s.weapon] = { ...w, min: w.min + add, max: w.max + add };
+    }
     return { ...build, name: `+${s.delta} ${s.label}`, gear_override: gear };
   })];
 }
