@@ -3,9 +3,9 @@
 Stat weights and combat simulation for World of Warcraft: Forever, built on
 [lovelaced/forever-sim](https://github.com/lovelaced/forever-sim) (see NOTICE).
 
-**Status: the Rust engine has not been compiled or tested in this repository
-yet.** The addon and the import and weight logic are tested against stand-ins
-only, and nothing has run in the game.
+**Status:** the image builds and https://stats.jplay.cloud calculates weights for a
+made-up test export. The Rust tests have not been run here, and the addon has not
+run in the game.
 
 ## Use
 
