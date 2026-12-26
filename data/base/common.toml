@@ -1,0 +1,188 @@
+# Shared auras and spells any class can reference by plain name.
+
+# Between-pulls lines every class rotation ends with: a bandage first when
+# you'd eat anyway, so the food has less to do. Not for a caster low on
+# mana: drinking keeps them sitting anyway, and the food goes in meanwhile.
+[common]
+rest = [{ cast = "first_aid", if = "hp_pct < eat_below && (base_mana == 0 || mana_pct > 0.8)" }]
+
+[common.auras.stun]
+name = "Stunned"
+mechanic = "stun"
+debuff = true
+per_source = false
+
+[common.auras.fear]
+name = "Feared"
+mechanic = "fear"
+debuff = true
+per_source = false
+break_on_damage = 0.15   # fraction of max health taken before it breaks
+speed = 0.25             # the game's fear spells make the target run 25% faster
+
+# A horror effect (Death Coil): the target runs in horror, without fear's
+# speed and outside its diminishing returns.
+[common.auras.horror]
+name = "Horrified"
+mechanic = "fear"
+debuff = true
+per_source = false
+dr = "none"
+
+[common.auras.incap]
+name = "Incapacitated"
+mechanic = "incap"
+debuff = true
+per_source = false
+break_on_damage = true
+
+[common.auras.root]
+name = "Rooted"
+mechanic = "root"
+debuff = true
+# damage breaks it (a share of the holder's health, setting root_break)
+break_on_damage = "opt.root_break"
+
+[common.auras.frozen]
+name = "Frozen"
+mechanic = "freeze"
+debuff = true
+per_source = false
+break_on_damage = 0.25   # damage can break it after a short grace
+
+[common.auras.silence]
+name = "Silenced"
+mechanic = "silence"
+debuff = true
+
+[common.auras.disarm]
+name = "Disarmed"
+mechanic = "disarm"
+debuff = true
+per_source = false
+
+[common.auras.recently_bandaged]
+name = "Recently Bandaged"
+icon = "inv_misc_bandage_08"
+debuff = true
+dispel = "none"
+duration = 60
+
+# The healing-test bosses' debuffs. An NPC's Mortal Strike (spell 13737)
+# halves healing for 5 sec; the dungeon boss's Shadow Word: Pain is magic,
+# so a cure takes it off.
+[common.auras.boss_mortal_wound]
+name = "Mortal Strike"
+icon = "ability_warrior_savageblow"
+debuff = true
+dispel = "none"
+per_source = false
+duration = 5
+mods = [{ stat = "heal_taken", mul = 0.5 }]
+
+[common.auras.boss_shadow_word_pain]
+name = "Shadow Word: Pain"
+icon = "spell_shadow_shadowwordpain"
+debuff = true
+dispel = "magic"
+duration = 18
+tick = { interval = 3, effects = [{ type = "damage", school = "shadow", periodic = true, tag = "Shadow Word: Pain", amount = "0.10 * 3 * interp(level, 10,43, 15,56, 20,65, 25,99, 30,129, 35,168, 40,216, 45,259, 50,324, 55,423, 60,648)" }] }
+
+[common.auras.healthstone_cd]
+name = "Healthstone used"
+hidden = true
+duration = 120
+
+[common.spells.shoot]
+name = "Shoot"
+icon = "ability_shootwand"
+# Attack with an equipped wand (spell 5019). No mana and no global cooldown;
+# the first shot comes after a 0.5 sec wind-up standing still (core.toml
+# auto_repeat_windup), then one per wand speed (ranged haste counts), until
+# the player casts anything else. The shot deals the wand's school: bonuses
+# to that school (Shadowform, Shadow Weaving) apply, spell power and
+# spell-family talents don't. It hits like a ranged attack (it can miss, but
+# can't be dodged, parried or blocked) and crits with ranged crit for the
+# spell crit bonus: community servers' rules, not confirmed by Blizzard.
+auto_repeat = true
+off_gcd = true
+level = 1
+target = "enemy"
+requires = "ranged.wand"
+text = "Shoots your wand every few seconds until you cast something else. Costs no mana."
+effects = [{ type = "damage", weapon = "ranged", hit = "wand", crit = "opt.wand_spell_crit * (spell_crit - ranged_crit)", crit_bonus = "opt.wand_melee_crit", tag = "Shoot" }]
+
+[common.spells.step_back]
+name = "Step back"
+icon = "ability_rogue_sprint"
+# Walking backwards out of reach while a frozen or rooted enemy can't
+# follow (kiting). Not a spell in the game: a move, so no cost, cooldown or
+# global cooldown.
+off_gcd = true
+level = 1
+target = "self"
+text = "Back away from your target to 12 yards."
+effects = [{ type = "step_back", to = 12 }]
+
+[common.spells.mob_bolt]
+name = "Fireball"
+icon = "spell_fire_flamebolt"
+# A caster mob's bolt: 2 to 3.5 sec to cast by level, hitting for 1.1 times
+# what its melee would deal in that time. Not a player spell.
+school = "fire"
+level = 1
+target = "enemy"
+cast_time = "interp(level, 1,2, 60,3.5)"
+cost = { mana = "5 * level" }
+text = "A caster mob's bolt."
+effects = [{ type = "damage", school = "fire", hit = "spell", amount = "1.1 * ((mh.min + mh.max) / 2 / mh.speed + ap / 14) * interp(level, 1,2, 60,3.5)", tag = "Fireball" }]
+
+# A bandage by level, assuming First Aid kept up with the cloth you loot:
+# Linen at 1 up to Heavy Runecloth at 54. It heals over its channel, which
+# any damage breaks, and leaves Recently Bandaged for a minute.
+[common.spells.first_aid]
+name = "First Aid"
+icon = "spell_holy_sealofsacrifice"
+target = "self"
+requires = "opt.first_aid && !aura.recently_bandaged.up"
+text = "A bandage: heals over 6 to 8 sec while you stand still; any damage stops it. Linen (66) at level 1 up to Heavy Runecloth (2000) at 54."
+ranks = [
+  { level = 1, total = 66, dur = 6 },
+  { level = 8, total = 114, dur = 7 },
+  { level = 14, total = 161, dur = 7 },
+  { level = 18, total = 301, dur = 8 },
+  { level = 24, total = 400, dur = 8 },
+  { level = 30, total = 640, dur = 8 },
+  { level = 36, total = 800, dur = 8 },
+  { level = 42, total = 1104, dur = 8 },
+  { level = 48, total = 1360, dur = 8 },
+  { level = 54, total = 2000, dur = 8 },
+]
+channel = { duration = "r.dur", interval = 1, breaks_on_damage = true, effects = [{ type = "heal", target = "self", amount = "r.total / r.dur", periodic = true, tag = "First Aid" }] }
+effects = [{ type = "aura", aura = "recently_bandaged", target = "self" }]
+
+[common.spells.healing_potion]
+name = "Healing Potion"
+icon = "inv_potion_54"
+off_gcd = true
+cd_group = "potion"
+cooldown = 120
+level = 1
+target = "self"
+text = "Classic potion by level: Minor 70-90 ... Major 1050-1750."
+effects = [
+  { type = "heal", min = "interp(level, 1,70, 12,140, 21,280, 35,455, 45,700, 55,1050)", max = "interp(level, 1,90, 12,180, 21,360, 35,585, 45,900, 55,1750)", can_crit = false, tag = "Healing Potion" },
+]
+
+[common.spells.mana_potion]
+name = "Mana Potion"
+icon = "inv_potion_76"
+off_gcd = true
+cd_group = "potion"
+cooldown = 120
+level = 5
+target = "self"
+text = "Classic potion by level: Minor 140-180 ... Major 1350-2250."
+effects = [
+  { type = "resource", res = "mana", amount = "interp(level, 5,160, 14,320, 22,520, 31,780, 41,1180, 49,1500, 55,1800)" },
+]

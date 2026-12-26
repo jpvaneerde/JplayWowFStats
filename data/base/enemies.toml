@@ -1,0 +1,253 @@
+# Enemy templates. Formulas use the enemy's own `level`.
+# dmg is the average hit before mitigation (+-dmg_spread).
+
+# The leveling world's mobs: every kind shares the same numbers (health,
+# armor, damage, attack power), so kinds differ only in what they are (the
+# creature type bonuses some races and talents get, what crowd control works
+# on them) and how they fight (humanoids run at low health; some cast).
+
+[enemies.mob]
+name = "Same-level mob"
+creature = "humanoid"
+hp = "interp(level, 1,45, 10,220, 20,600, 30,1050, 40,1650, 50,2600, 60,3800)"
+armor = "interp(level, 1,20, 10,300, 20,700, 30,1100, 40,1650, 50,2400, 60,3300)"
+dmg = "interp(level, 1,4, 10,14, 20,40, 30,70, 40,115, 50,160, 60,210)"
+# part of each hit comes from attack power (an estimate of a mob's): the hit
+# is the same until something lowers it (Demoralizing Shout)
+ap = "interp(level, 1,6, 10,30, 20,60, 30,90, 40,120, 50,150, 60,180)"
+speed = 2.0
+crit = 5.0
+attacks = true
+
+[enemies.humanoid]
+base = "mob"
+name = "Humanoid"
+creature = "humanoid"
+# Humanoids run at low health about half the time (an estimate), for 6 to
+# 10 sec, and now and then come back with a friend.
+flee_below = 0.15
+flee_chance = 0.5
+flee_time = [6, 10]
+flee_add_chance = 0.25
+
+[enemies.humanoid_caster]
+# about one humanoid in six: casts from 30 yards while its mana lasts (about
+# six bolts) or until it's interrupted, then fights in melee
+base = "humanoid"
+name = "Humanoid caster"
+hp_mult = 0.85
+armor_mult = 0.5
+dmg_mult = 0.6
+stand_at = 30
+mana = "6 * 5 * level"
+rotation = { actions = ["mob_bolt"] }
+
+[enemies.beast]
+base = "mob"
+name = "Beast"
+creature = "beast"
+
+[enemies.undead]
+base = "mob"
+name = "Undead"
+creature = "undead"
+
+[enemies.elemental]
+base = "mob"
+name = "Elemental"
+creature = "elemental"
+
+[enemies.demon]
+base = "mob"
+name = "Demon"
+creature = "demon"
+
+[enemies.dragonkin]
+base = "mob"
+name = "Dragonkin"
+creature = "dragonkin"
+
+[enemies.giant]
+base = "mob"
+name = "Giant"
+creature = "giant"
+
+# What the leveling tests meet: each pull is one kind of creature (a camp is
+# one family), drawn by these weights; about one humanoid in six casts. The
+# same mix at every level (an estimate of the open world's).
+[mixes.overworld]
+humanoid = 45
+beast = 33
+undead = 10
+elemental = 5
+demon = 3
+dragonkin = 2
+giant = 2
+casters = { of = "humanoid", share = 0.1667, as = "humanoid_caster" }
+
+[enemies.boss_plus2]
+name = "Dungeon boss (+2 levels)"
+creature = "humanoid"
+level_offset = 2
+boss = true
+attacks = true
+hp = "1e12"
+# its own armor; the tank's Sunders take off up to five ranks' worth
+armor = "interp(level, 22,450, 42,900, 62,1500) + 5 * interp(level, 12,90, 24,180, 36,270, 48,360, 60,450)"
+# hits like the dungeon healing test's boss at 1x
+dmg = "0.55 * 2.0 * interp(level, 10,43, 15,56, 20,65, 25,99, 30,129, 35,168, 40,216, 45,259, 50,324, 55,423, 60,648)"
+speed = 2.0
+crit = 5.0
+dodge = "5.4"
+mods = [{ stat = "immune_stun", add = 1 }, { stat = "immune_root", add = 1 }, { stat = "immune_fear", add = 1 }, { stat = "immune_incap", add = 1 }]
+
+[enemies.pressure_rogue]
+name = "Geared melee player (rogue-like): attacks from behind, opener stun, second stun at 10 s"
+creature = "humanoid"
+player_like = true
+behind = true
+hp = "interp(level, 20,900, 30,1500, 40,2300, 50,3100, 60,4000)"
+armor = "interp(level, 20,600, 40,1200, 60,2000)"
+# at scale 1: 80 / 130 / 200 / 315 / 450 damage per second before mitigation at 20 / 30 / 40 / 50 / 60
+dmg = "interp(level, 20,57.6, 30,93.6, 40,144, 50,226.8, 60,324)"
+speed = 0.9
+crit = 25.0
+dodge = "interp(level, 20,8, 40,10, 60,12)"
+parry = 5.0
+stuns = [{ at = 0, dur = 4 }, { at = 10, dur = 6, aura = "rogue.kidney_shot" }]   # Cheap Shot, then a Kidney Shot with its own diminishing returns
+
+# ------------------------------------------------------------ healing tests
+# The bosses of the healing tests hit to a timetable: melee on the tank plus
+# the `script` attacks (each line's `dmg` is per target, before armor). Every
+# number scales with the test's damage scale, which the breakeven searches.
+# `D` in the comments is the boss's total damage per second before armor at
+# scale 1 (5 players in the dungeon, 1 tank, 10 in the raid), calibrated so a
+# Holy priest preset breaks even near 1.
+
+# Dungeon boss (+2): 55% melee on the tank, 10% Mortal Strike on the tank
+# (healing on it halved for 5 sec), 20% Fire Nova on everyone, 5% Shadow
+# Bolts on someone other than the tank and 10% Shadow Word: Pain on someone
+# else (18 sec of damage, a magic effect a cure takes off).
+[enemies.heal_dungeon_boss]
+name = "Dungeon boss"
+creature = "humanoid"
+level_offset = 2
+boss = true
+hp = "1e12"
+armor = "interp(level, 22,450, 42,900, 62,1500)"
+dodge = "5.4"
+speed = 2.0
+crit = 5.0
+dmg = "0.55 * 2.0 * interp(level, 10,43, 15,56, 20,65, 25,99, 30,129, 35,168, 40,216, 45,259, 50,324, 55,423, 60,648)"
+script = [
+  { name = "Mortal Strike", icon = "ability_warrior_savageblow", melee = true, target = "tank", every = 8, first = 5, aura = "boss_mortal_wound", dmg = "0.10 * 8 * interp(level, 10,43, 15,56, 20,65, 25,99, 30,129, 35,168, 40,216, 45,259, 50,324, 55,423, 60,648)" },
+  { name = "Fire Nova", icon = "spell_fire_sealoffire", school = "fire", target = "all", every = 6, first = 4, dmg = "0.20 * 6 / 5 * interp(level, 10,43, 15,56, 20,65, 25,99, 30,129, 35,168, 40,216, 45,259, 50,324, 55,423, 60,648)" },
+  { name = "Shadow Bolt", icon = "spell_shadow_shadowbolt", school = "shadow", target = "others", count = 1, every = 3, first = 2, dmg = "0.05 * 3 * interp(level, 10,43, 15,56, 20,65, 25,99, 30,129, 35,168, 40,216, 45,259, 50,324, 55,423, 60,648)" },
+  { name = "Shadow Word: Pain", icon = "spell_shadow_shadowwordpain", school = "shadow", target = "others", count = 1, every = 18, first = 8, aura = "boss_shadow_word_pain" },
+]
+mods = [{ stat = "immune_stun", add = 1 }, { stat = "immune_root", add = 1 }, { stat = "immune_fear", add = 1 }, { stat = "immune_incap", add = 1 }]
+
+# Main tank boss (+3, crushing blows): 70% melee, 20% Mortal Strike (healing
+# on the tank halved for 5 sec), 10% Flame Breath, all on the tank.
+[enemies.heal_tank_boss]
+name = "Raid boss"
+creature = "dragonkin"
+level_offset = 3
+boss = true
+hp = "1e12"
+armor = "interp(level, 23,450, 43,900, 63,1500)"
+dodge = "5.6"
+speed = 2.0
+crit = 5.0
+dmg = "0.70 * 2.0 * interp(level, 10,34, 15,40, 20,47, 25,71, 30,96, 35,123, 40,159, 45,169, 50,205, 55,288, 60,549)"
+script = [
+  { name = "Mortal Strike", icon = "ability_warrior_savageblow", melee = true, target = "tank", every = 10, first = 6, aura = "boss_mortal_wound", dmg = "0.20 * 10 * interp(level, 10,34, 15,40, 20,47, 25,71, 30,96, 35,123, 40,159, 45,169, 50,205, 55,288, 60,549)" },
+  { name = "Flame Breath", icon = "spell_fire_fire", school = "fire", target = "tank", every = 15, first = 9, dmg = "0.10 * 15 * interp(level, 10,34, 15,40, 20,47, 25,71, 30,96, 35,123, 40,159, 45,169, 50,205, 55,288, 60,549)" },
+]
+mods = [{ stat = "immune_stun", add = 1 }, { stat = "immune_root", add = 1 }, { stat = "immune_fear", add = 1 }, { stat = "immune_incap", add = 1 }]
+
+# Raid boss (level 63, ten players in two groups): 20% melee on the tank,
+# 30% Fireballs on two random players, 50% Eruption on everyone.
+[enemies.heal_raid_boss]
+name = "Onyxia"
+creature = "dragonkin"
+level_offset = 3
+boss = true
+hp = "1e12"
+armor = "1500"
+dodge = "5.6"
+speed = 2.0
+crit = 5.0
+dmg = "0.20 * 2.0 * 535"
+script = [
+  { name = "Fireball", icon = "spell_fire_fireball02", school = "fire", target = "random", count = 2, every = 4, first = 3, dmg = "0.30 * 4 / 2 * 535" },
+  { name = "Eruption", icon = "spell_fire_volcano", school = "fire", target = "all", every = 8, first = 6, dmg = "0.50 * 8 / 10 * 535" },
+]
+mods = [{ stat = "immune_stun", add = 1 }, { stat = "immune_root", add = 1 }, { stat = "immune_fear", add = 1 }, { stat = "immune_incap", add = 1 }]
+
+# Party members: they take hits and heals, nothing more (no damage, threat
+# or buffs of their own). The tank follows the Protection warrior preset's
+# unbuffed sheet at each level; the others are cloth, leather, mail and
+# plate wearers of your level.
+[allies.tank]
+name = "Tank"
+hp = "interp(level, 10,700, 20,1160, 30,1900, 40,2630, 50,3930, 60,5240)"
+armor = "interp(level, 10,700, 20,1440, 30,2750, 40,4070, 50,5940, 60,7810)"
+dodge = "interp(level, 10,6.2, 20,5.6, 30,6.2, 40,6.5, 50,7.7, 60,8.5)"
+parry = "interp(level, 50,5, 60,10)"
+block = 10
+attacks = false
+# the tank's own threat on the boss, well above what a healer makes
+threat_per_sec = "interp(level, 10,80, 20,180, 30,320, 40,500, 50,750, 60,1000)"
+mods = [{ stat = "defense", add = "interp(level, 20,2, 30,6, 40,10, 50,37.5, 60,45)" }, { stat = "block_value", add = "interp(level, 20,12, 30,21, 40,30, 50,45, 60,60)" }]
+
+[allies.raid_tank]
+name = "Tank"
+hp = "7000"
+armor = "9500"
+dodge = "11"
+parry = "11"
+block = 14
+attacks = false
+threat_per_sec = "2000"
+mods = [{ stat = "defense", add = 80 }, { stat = "block_value", add = 90 }]
+
+[allies.mage]
+name = "Mage"
+hp = "interp(level, 10,330, 20,620, 30,1000, 40,1450, 50,2100, 60,3000)"
+armor = "interp(level, 10,100, 60,1000)"
+dodge = "3"
+parry = "0"
+attacks = false
+
+[allies.warlock]
+name = "Warlock"
+hp = "interp(level, 10,360, 20,680, 30,1100, 40,1600, 50,2300, 60,3300)"
+armor = "interp(level, 10,100, 60,1000)"
+dodge = "3"
+parry = "0"
+attacks = false
+
+[allies.rogue]
+name = "Rogue"
+hp = "interp(level, 10,380, 20,720, 30,1150, 40,1650, 50,2400, 60,3450)"
+armor = "interp(level, 10,300, 60,2600)"
+dodge = "8"
+parry = "5"
+attacks = false
+
+[allies.hunter]
+name = "Hunter"
+hp = "interp(level, 10,380, 20,720, 30,1150, 40,1650, 50,2400, 60,3450)"
+armor = "interp(level, 10,400, 60,3500)"
+dodge = "6"
+parry = "0"
+attacks = false
+
+[allies.warrior]
+name = "Warrior"
+hp = "interp(level, 10,450, 20,850, 30,1350, 40,1950, 50,2800, 60,4000)"
+armor = "interp(level, 10,600, 60,5000)"
+dodge = "5"
+parry = "5"
+attacks = false

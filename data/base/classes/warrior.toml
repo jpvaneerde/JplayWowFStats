@@ -1,0 +1,1414 @@
+# Warrior. Talents and spell ranks: Forever client 1.60.1.70338 (Fury and
+# Protection rework included). Every spell rank carries the game's spell `id`;
+# `fsim audit warrior` checks them against data/reference/spellbook.json, and
+# deliberate differences are listed in data/reference/accepted/warrior.toml.
+# Stances use the game's own stance passives (spells 7376, 7381, 21156).
+name = "Warrior"
+icon = "classicon_warrior"
+resources = ["rage"]
+can_parry = true
+can_block = true
+can_dual_wield = true
+source = "forever-70338"
+
+base = [
+  { level = 1, str = 23, agi = 20, sta = 22, int = 20, spi = 20, hp = 20, mana = 0 },
+  { level = 40, str = 86, agi = 58, sta = 80, int = 25, spi = 35, hp = 1029, mana = 0 },
+  { level = 60, str = 119, agi = 78, sta = 110, int = 30, spi = 45, hp = 1689, mana = 0 },
+]
+
+[formulas]
+ap = "str * 2 + level * 3 - 20"
+rap = "agi + level - 10"
+melee_crit = "agi / interp(level, 1,4, 40,14.5, 60,20)"
+ranged_crit = "agi / interp(level, 1,4, 40,14.5, 60,20)"
+spell_crit = "0"
+dodge = "0.75 + agi / interp(level, 1,4, 40,14.5, 60,20)"
+parry = "5"
+block = "5"
+mana_regen = "0"
+hp_regen = "spi * 0.6"
+
+# ------------------------------------------------------------------ talents
+# Per-rank values follow the game's talent tree (the client's trait data in
+# data/reference/spellbook.json, `talents`), which `fsim audit warrior` checks.
+# A talent's single spell often holds only one rank's number (or a leftover
+# from the original game); where they differ, the talent tree wins. Points
+# needed and prerequisites (`requires`, at full rank) follow the tree too.
+[talents.improved_heroic_strike]
+icon = "ability_rogue_ambush"
+tree = "Arms"
+points = 0
+ranks = 3
+text = "Heroic Strike costs 3 less Rage."
+spell_mods = [{ spells = ["heroic_strike"], prop = "cost", add = "-rank" }]
+[talents.deflection]
+icon = "ability_parry"
+tree = "Arms"
+points = 0
+ranks = 5
+text = "+5% parry."
+mods = [{ stat = "parry", add = "rank" }]
+[talents.improved_rend]
+icon = "ability_gouge"
+tree = "Arms"
+points = 0
+ranks = 3
+text = "Rend bleed damage +12/23/35%."
+# Per-rank values from the game's talent tree (trait data); spell 12286 still
+# lists 15, a leftover from the original game's rank 1.
+spell_mods = [{ spells = ["rend"], prop = "damage", mul = "1 + (rank == 1 ? 0.12 : (rank == 2 ? 0.23 : 0.35))" }]
+[talents.improved_charge]
+icon = "ability_warrior_charge"
+tree = "Arms"
+points = 5
+ranks = 2
+text = "Charge generates 6 more Rage."
+[talents.improved_tactical_mastery]
+icon = "spell_nature_enchantarmor"
+tree = "Arms"
+points = 5
+ranks = 5
+text = "Keep 3 more Rage per rank when changing stance (15 at rank 5), on top of Tactical Mastery's 10."
+[talents.improved_overpower]
+icon = "inv_sword_05"
+tree = "Arms"
+points = 5
+ranks = 2
+text = "Overpower crit chance +50%."
+spell_mods = [{ spells = ["overpower"], prop = "crit", add = "25 * rank" }]
+[talents.anger_management]
+icon = "spell_holy_blessingofstamina"
+tree = "Arms"
+points = 10
+ranks = 1
+requires = "improved_tactical_mastery"
+text = "1 Rage every 3 sec in combat."
+procs = [{ on = "combat_start", effects = [{ type = "aura", aura = "anger_management" }] }]
+[talents.deep_wounds]
+icon = "ability_backstab"
+tree = "Arms"
+points = 10
+ranks = 3
+requires = "improved_rend"
+text = "Crits make the target bleed for 20% per rank of your main-hand weapon damage (including attack power) over 12 sec."
+procs = [{ on = "melee_crit", effects = [{ type = "aura", aura = "deep_wounds", target = "target" }] }]
+[talents.spearing_strike]
+icon = "inv_spear_01"
+tree = "Arms"
+points = 15
+ranks = 1
+text = "Spearing Strike: 40% weapon damage, 120% against Giants and Dragonkin (mounted targets are not simulated). 15 Rage, 20 sec cooldown, Battle Stance."
+# Possible conflict: the tooltip adds 80% weapon damage against Giants,
+# Dragonkin and mounted targets (120% in all); spell 1310222 has 40% weapon
+# damage and an unexplained value of 2 (40% x 2 would be 80%). Tooltip kept.
+# No current scenario has Giants or Dragonkin, so results don't depend on it.
+[talents.two_handed_weapon_specialization]
+icon = "inv_axe_09"
+tree = "Arms"
+points = 15
+ranks = 3
+text = "Two-handed damage +3%."
+mods = [{ stat = "phys_dmg_done", mul = "two_hand ? 1 + 0.01 * rank : 1" }]
+[talents.impale]
+icon = "ability_searingarrow"
+tree = "Arms"
+points = 15
+ranks = 2
+requires = "deep_wounds"
+text = "Ability crit damage bonus +20%."
+spell_mods = [{ prop = "crit_bonus", add = "0.1 * rank" }]
+[talents.bloodthrill]
+icon = "inv_sword_01"
+tree = "Arms"
+points = 20
+ranks = 5
+text = "Main-hand hits on targets with your Rend have a 4% chance per rank to enable Overpower for 6 sec."
+# 4/8/12/16/20% from the game's talent tree (trait data), as the tooltip says;
+# the talent's spell (1289682) lists 15, which the talent tree does not use.
+# The 6 sec window matches spell 1289681.
+procs = [{ on = "melee_landed", if = "event.mh && target.aura.rend.up", chance = "0.04 * rank", effects = [{ type = "aura", aura = "bloodthrill" }] }]
+[talents.sweeping_strikes]
+icon = "ability_rogue_slicedice"
+tree = "Arms"
+points = 20
+ranks = 1
+text = "30 Rage, 30 sec cooldown, Battle Stance: your next 5 melee attacks within 20 sec also hit a second nearby enemy."
+[talents.weaponmaster]
+icon = "garrison_weaponupgrade"
+tree = "Arms"
+points = 20
+ranks = 5
+text = "Axes and polearms: +1% crit per rank. Maces and staves: ignore 3% of the target's armor per rank. Swords: 1% chance per rank of an extra attack. Your main-hand weapon decides the crit and armor bonus."
+mods = [
+  { stat = "melee_crit", add = "(mh.axe || mh.polearm) ? rank : 0" },
+  { stat = "armor_pen_pct", add = "(mh.mace || mh.staff) ? 0.03 * rank : 0" },
+]
+procs = [{ on = "melee_landed", if = "!event.extra && ((event.mh && mh.sword) || (event.oh && oh.sword))", chance = "0.01 * rank", effects = [{ type = "extra_attack", hand = "mh" }] }]
+[talents.improved_slam]
+icon = "ability_warrior_decisivestrike"
+tree = "Arms"
+points = 25
+ranks = 2
+text = "Slam cast and global cooldown -0.5 sec, cooldown -3 sec."
+spell_mods = [
+  { spells = ["slam"], prop = "cast_time", add = "-0.25 * rank" },
+  { spells = ["slam"], prop = "gcd", add = "-0.25 * rank" },
+  { spells = ["slam"], prop = "cooldown", add = "-1.5 * rank" },
+]
+[talents.improved_hamstring]
+icon = "ability_shockwave"
+tree = "Arms"
+points = 25
+ranks = 3
+text = "Hamstring has a 5% chance per rank to immobilize for 5 sec."
+[talents.mortal_strike]
+icon = "ability_warrior_savageblow"
+tree = "Arms"
+points = 30
+ranks = 1
+requires = "sweeping_strikes"
+text = "Weapon damage +85..160, 50% healing reduction."
+
+[talents.booming_voice]
+icon = "spell_nature_purge"
+tree = "Fury"
+points = 0
+ranks = 5
+text = "Shout area +50%, shout Rage cost -25%."
+# Spell 12321: effect 0 is the radius (+10% per rank), effect 1 the Rage
+# cost (-5% per rank).
+spell_mods = [{ spells = ["battle_shout", "demoralizing_shout"], prop = "cost", mul = "1 - 0.05 * rank" }, { spells = ["battle_shout", "challenging_shout", "demoralizing_shout", "intimidating_shout"], prop = "radius", mul = "1 + 0.1 * rank" }]
+[talents.cruelty]
+icon = "ability_rogue_eviscerate"
+tree = "Fury"
+points = 0
+ranks = 5
+text = "+5% melee crit."
+mods = [{ stat = "melee_crit", add = "rank" }]
+[talents.lingering_rage]
+icon = "ability_warrior_secondwind"
+tree = "Fury"
+points = 5
+ranks = 5
+text = "Rage starts decaying 2 sec later per rank after combat."
+mods = [{ stat = "rage_decay_delay", add = "2 * rank" }]
+[talents.unbridled_wrath]
+icon = "spell_nature_stoneclawtotem"
+tree = "Fury"
+points = 5
+ranks = 5
+text = "60% chance for 1 extra Rage on weapon hits."
+procs = [{ on = "melee_landed", chance = "0.12 * rank", effects = [{ type = "resource", res = "rage", amount = 1 }] }]
+[talents.furious_precision]
+icon = "ability_warrior_incite"
+tree = "Fury"
+points = 10
+ranks = 3
+text = "Off-hand hit +4/7/10%."
+mods = [{ stat = "offhand_hit", add = "rank == 1 ? 4 : (rank == 2 ? 7 : 10)" }]
+[talents.piercing_howl]
+icon = "spell_shadow_deathscream"
+tree = "Fury"
+points = 10
+ranks = 1
+text = "Piercing Howl: 10 Rage, nearby enemies move 50% slower for 6 sec."
+[talents.blood_craze]
+icon = "spell_shadow_summonimp"
+tree = "Fury"
+points = 10
+ranks = 3
+text = "Regenerate 3% of max health over 6 sec after being crit or taking a hit over 20% of max health."
+procs = [{ on = "struck", if = "event.crit || event.pct > 0.2", effects = [{ type = "aura", aura = "blood_craze" }] }]
+[talents.dual_wield_specialization]
+icon = "ability_dualwield"
+tree = "Fury"
+points = 15
+ranks = 5
+text = "Off-hand damage +25%."
+# Conflict: Blizzard's beta notes (Oct 1) removed the off-hand Rage and
+# off-hand hit. The game's talent tree (trait data) still lists +10% off-hand
+# Rage per rank (as the calculator's tooltip does) and +2% off-hand hit per
+# rank, but spell 23584 has only +5% off-hand damage per rank, an unexplained
+# dummy (5) and no third effect for the hit. The notes win:
+# opt.warrior_dws_offhand_rage = 0 (0.1 restores the trait data's Rage); the
+# off-hand hit is not modelled.
+mods = [{ stat = "offhand_mult", mul = "1 + 0.05 * rank" }, { stat = "offhand_rage", mul = "1 + opt.warrior_dws_offhand_rage * rank" }]
+[talents.raging_blows]
+icon = "ability_whirlwind"
+tree = "Fury"
+points = 15
+ranks = 1
+text = "Cleave and Whirlwind cost 3 less Rage."
+spell_mods = [{ spells = ["cleave", "whirlwind"], prop = "cost", add = -3 }]
+[talents.enrage]
+icon = "spell_shadow_unholyfrenzy"
+tree = "Fury"
+points = 15
+ranks = 5
+text = "30% chance after being hit: +10% physical damage for 12 sec."
+procs = [{ on = "struck", chance = 0.30, effects = [{ type = "aura", aura = "enrage" }] }]
+[talents.improved_execute]
+icon = "inv_sword_48"
+tree = "Fury"
+points = 15
+ranks = 2
+text = "Execute costs 3/5 less Rage."
+spell_mods = [{ spells = ["execute"], prop = "cost", add = "rank == 1 ? -3 : -5" }]
+[talents.improved_berserker_rage]
+icon = "spell_nature_ancestralguardian"
+tree = "Fury"
+points = 20
+ranks = 2
+text = "Berserker Rage generates 10 Rage and frees you from movement impairment."
+[talents.death_wish]
+icon = "spell_shadow_deathpact"
+tree = "Fury"
+points = 20
+ranks = 1
+text = "+20% physical damage, Fear immunity, +5% damage taken, 30 sec."
+[talents.improved_intercept]
+icon = "ability_rogue_sprint"
+tree = "Fury"
+points = 20
+ranks = 2
+text = "Intercept cooldown -5 sec per rank."
+spell_mods = [{ spells = ["intercept"], prop = "cooldown", add = "-5 * rank" }]
+[talents.flurry]
+icon = "ability_ghoulfrenzy"
+tree = "Fury"
+points = 25
+ranks = 5
+requires = "death_wish"
+text = "+5% attack speed per rank for 3 swings after a melee crit."
+procs = [{ on = "melee_crit", effects = [{ type = "aura", aura = "flurry" }] }]
+[talents.gore_drinker]
+icon = "racial_troll_berserk"
+tree = "Fury"
+points = 25
+ranks = 2
+requires = "enrage"
+text = "Enrage, Berserker Rage, Bloodrage, Death Wish and Bloodthirst make your next 3 melee attacks restore 0.5/1% of max health."
+procs = [{ on = "custom:gore_trigger", effects = [{ type = "aura", aura = "gore_drinker" }] }]
+[talents.bloodthirst]
+icon = "spell_nature_bloodlust"
+tree = "Fury"
+points = 30
+ranks = 1
+text = "45% of Attack Power + 30..48, +10% movement speed for 10 sec."
+
+[talents.improved_bloodrage]
+icon = "ability_racial_bloodrage"
+tree = "Protection"
+points = 0
+ranks = 2
+text = "Bloodrage Rage +50%."
+[talents.shield_specialization]
+icon = "inv_shield_06"
+tree = "Protection"
+points = 0
+ranks = 5
+text = "+5% block, 100% chance for 5 Rage on block."
+mods = [{ stat = "block", add = "rank" }]
+procs = [{ on = "block", chance = "0.2 * rank", effects = [{ type = "resource", res = "rage", amount = 5 }] }]
+[talents.iron_will]
+icon = "spell_magic_magearmor"
+tree = "Protection"
+points = 0
+ranks = 5
+text = "Stun and Fear durations -15%."
+mods = [{ stat = "stun_duration", mul = "1 - 0.03 * rank" }, { stat = "fear_duration", mul = "1 - 0.03 * rank" }]
+[talents.anticipation]
+icon = "spell_nature_mirrorimage"
+tree = "Protection"
+points = 5
+ranks = 5
+text = "+20 defense."
+mods = [{ stat = "defense", add = "4 * rank" }]
+[talents.improved_revenge]
+icon = "ability_warrior_revenge"
+tree = "Protection"
+points = 5
+ranks = 3
+text = "Revenge damage +60%."
+# Spell 12797 also lists a 15% proc chance with nothing to trigger (Classic's
+# stun); the tooltip has no stun, so none is modelled.
+spell_mods = [{ spells = ["revenge"], prop = "damage", mul = "1 + 0.2 * rank" }]
+[talents.improved_thunder_clap]
+icon = "ability_thunderclap"
+tree = "Protection"
+points = 5
+ranks = 3
+text = "Thunder Clap costs 6 less Rage."
+spell_mods = [{ spells = ["thunder_clap"], prop = "cost", add = "-2 * rank" }]
+[talents.last_stand]
+icon = "spell_holy_ashestoashes"
+tree = "Protection"
+points = 10
+ranks = 1
+text = "+30% max health for 20 sec, then lost. 3 min cooldown."
+[talents.master_of_defense]
+icon = "ability_warrior_shieldguard"
+tree = "Protection"
+points = 10
+ranks = 2
+requires = "shield_specialization"
+text = "5 Rage on dodge or parry with a shield."
+procs = [
+  { on = "dodge", if = "has_shield", chance = "0.5 * rank", effects = [{ type = "resource", res = "rage", amount = 5 }] },
+  { on = "parry", if = "has_shield", chance = "0.5 * rank", effects = [{ type = "resource", res = "rage", amount = 5 }] },
+]
+[talents.improved_disarm]
+icon = "ability_warrior_disarm"
+tree = "Protection"
+points = 10
+ranks = 3
+text = "Disarm cooldown -7/13/20 sec."
+# Per-rank values from the game's talent tree (trait data); spell 12313 lists the top rank's 20.
+spell_mods = [{ spells = ["disarm"], prop = "cooldown", add = "rank == 1 ? -7 : (rank == 2 ? -13 : -20)" }]
+[talents.defiance]
+icon = "ability_warrior_innerrage"
+tree = "Protection"
+points = 10
+ranks = 3
+text = "+15% threat in Defensive Stance with a shield."
+mods = [{ stat = "threat", mul = "(aura.defensive_stance.up && has_shield) ? 1 + 0.05 * rank : 1" }]
+[talents.improved_sunder_armor]
+icon = "ability_warrior_sunder"
+tree = "Protection"
+points = 15
+ranks = 3
+text = "Sunder Armor costs 3 less Rage."
+spell_mods = [{ spells = ["sunder_armor"], prop = "cost", add = "-rank" }]
+[talents.vanguard]
+icon = "ability_warrior_shieldcharge"
+tree = "Protection"
+points = 15
+ranks = 1
+text = "Charge usable in Defensive Stance."
+[talents.improved_shield_bash]
+icon = "ability_warrior_shieldbash"
+tree = "Protection"
+points = 15
+ranks = 2
+text = "Shield Bash has a 50% chance per rank to silence for 3 sec."
+[talents.improved_shield_wall]
+icon = "ability_warrior_shieldwall"
+tree = "Protection"
+points = 20
+ranks = 2
+text = "Shield Wall cooldown -5.5 min per rank."
+spell_mods = [{ spells = ["shield_wall"], prop = "cooldown", add = "-330 * rank" }]
+[talents.concussion_blow]
+icon = "ability_thunderbolt"
+tree = "Protection"
+points = 20
+ranks = 1
+text = "Stun 5 sec, 45 sec cooldown."
+[talents.focused_rage]
+icon = "ability_warrior_focusedrage"
+tree = "Protection"
+points = 20
+ranks = 3
+text = "Offensive abilities cost 3 less Rage."
+# Forever's spell data has one Focused Rage spell (29787, -3 Rage, shared with
+# a Season of Discovery rune); its value matches the tooltip at rank 3.
+# the spells Focused Rage's spell data (29787) lists, of those the sim has
+spell_mods = [{ spells = ["heroic_strike", "bloodthirst", "mortal_strike", "whirlwind", "execute", "overpower", "rend", "cleave", "slam", "revenge", "shield_slam", "sunder_armor", "thunder_clap", "hamstring", "intercept", "shield_bash", "spearing_strike", "piercing_howl", "demoralizing_shout", "disarm", "concussion_blow", "death_wish"], prop = "cost", add = "-rank" }]
+[talents.bastion]
+icon = "inv_shield_04"
+tree = "Protection"
+points = 25
+ranks = 5
+text = "+10% damage with a shield."
+mods = [{ stat = "dmg_done", mul = "has_shield ? 1 + 0.02 * rank : 1" }]
+[talents.shield_slam]
+icon = "inv_shield_05"
+tree = "Protection"
+points = 30
+ranks = 1
+requires = "concussion_blow"
+text = "421..670 damage plus block value, very high threat."
+
+# ------------------------------------------------------------------ passives
+[[passives]]
+name = "Victory"
+procs = [{ on = "kill", effects = [{ type = "aura", aura = "victory_rush_ready" }] }]
+[[passives]]
+name = "Overpower window"
+procs = [{ on = "attack_dodged", effects = [{ type = "aura", aura = "overpower_ready" }] }]
+[[passives]]
+name = "Revenge window"
+procs = [
+  { on = "dodge", effects = [{ type = "aura", aura = "revenge_ready" }] },
+  { on = "parry", effects = [{ type = "aura", aura = "revenge_ready" }] },
+  { on = "block", effects = [{ type = "aura", aura = "revenge_ready" }] },
+]
+
+# ------------------------------------------------------------------ auras
+# Changing stance keeps up to 10 Rage (Tactical Mastery, baseline in Forever
+# from level 14, spell 1310185) plus 3 per rank of Improved Tactical Mastery.
+# Intimidating Shout's target cowers in place (the game's 20511, a stun in
+# fear's diminishing returns), while others nearby run.
+[auras.cower]
+name = "Intimidating Shout"
+debuff = true
+per_source = false
+mechanic = "stun"
+dr = "fear"
+break_on_damage = 0.15
+[auras.battle_stance]
+name = "Battle Stance"
+group = "stance"
+mods = [{ stat = "threat", mul = 0.8 }]
+on_apply = [{ type = "resource", res = "rage", amount = "min(rage, (level >= 14 ? 10 : 0) + 3 * t.improved_tactical_mastery)", set = true }]
+[auras.defensive_stance]
+name = "Defensive Stance"
+group = "stance"
+mods = [{ stat = "dmg_taken", mul = 0.9 }, { stat = "dmg_done", mul = 0.9 }, { stat = "threat", mul = 1.3 }]
+on_apply = [{ type = "resource", res = "rage", amount = "min(rage, (level >= 14 ? 10 : 0) + 3 * t.improved_tactical_mastery)", set = true }]
+[auras.berserker_stance]
+name = "Berserker Stance"
+group = "stance"
+mods = [{ stat = "melee_crit", add = 3 }, { stat = "dmg_taken", mul = 1.1 }, { stat = "threat", mul = 0.8 }]
+on_apply = [{ type = "resource", res = "rage", amount = "min(rage, (level >= 14 ? 10 : 0) + 3 * t.improved_tactical_mastery)", set = true }]
+[auras.battle_shout]
+name = "Battle Shout"
+duration = 180
+mods = [{ stat = "ap", add = "r.ap" }]
+[auras.demoralizing_shout]
+name = "Demoralizing Shout"
+debuff = true
+per_source = false
+duration = 45
+text = "Lowers the attack power of enemies within 10 yards, so they hit softer."
+mods = [{ stat = "ap", add = "-r.ap" }]
+[auras.victory_rush_ready]
+name = "Victory Rush window"
+react = true
+hidden = true
+duration = 20
+[auras.overpower_ready]
+name = "Overpower window"
+react = true
+hidden = true
+duration = 5
+[auras.bloodthrill]
+name = "Bloodthrill"
+react = true
+duration = 6
+text = "Overpower enabled by Bloodthrill."
+[auras.revenge_ready]
+name = "Revenge window"
+react = true
+hidden = true
+duration = 5
+[auras.anger_management]
+name = "Anger Management"
+combat_only = true
+tick = { interval = 3, effects = [{ type = "resource", res = "rage", amount = 1 }] }
+[auras.deep_wounds]
+name = "Deep Wounds"
+debuff = true
+duration = 12
+# 20% per rank of the main-hand weapon's average damage including attack
+# power (as in Classic; Forever no longer uses the off hand), over 4 ticks
+tick = { interval = 3, effects = [{ type = "damage", school = "physical", periodic = true, amount = "0.2 * t.deep_wounds * ((mh.min + mh.max) / 2 + ap / 14 * mh.speed) / 4", tag = "Deep Wounds" }] }
+[auras.rend]
+name = "Rend"
+debuff = true
+duration = "r.dur"
+tick = { interval = 3, effects = [{ type = "damage", school = "physical", periodic = true, amount = "r.tick", tag = "Rend" }] }
+[auras.sunder_armor]
+name = "Sunder Armor"
+debuff = true
+per_source = false
+duration = 30
+max_stacks = 5
+mods = [{ stat = "armor", add = "-r.armor * stacks" }]
+[auras.blood_craze]
+name = "Blood Craze"
+duration = 6
+# 1/2/3% of max health by rank (trait data), in 3 ticks every 2 sec (spell 16488)
+tick = { interval = 2, effects = [{ type = "heal", target = "self", amount = "0.01 * t.blood_craze * max_hp / 3", tag = "Blood Craze" }] }
+[auras.enrage]
+name = "Enrage"
+duration = 12
+mods = [{ stat = "phys_dmg_done", mul = "1 + 0.02 * t.enrage" }]
+on_apply = [{ type = "emit", event = "gore_trigger" }]
+on_refresh = [{ type = "if", cond = "opt.gore_refresh_rearms", then = [{ type = "emit", event = "gore_trigger" }] }]
+[auras.flurry]
+name = "Flurry"
+duration = "opt.warrior_flurry_duration"
+charges = 3
+mods = [{ stat = "melee_haste", mul = "1 + 0.05 * t.flurry" }]
+procs = [{ on = "melee_swing", effects = [{ type = "consume" }] }]
+[auras.gore_drinker]
+name = "Gore Drinker"
+duration = 8
+charges = 3
+text = "Lasts 8 sec or 3 hits (Forever spell data, 1323969)."
+procs = [{ on = "melee_landed", effects = [{ type = "heal", target = "self", amount = "0.005 * t.gore_drinker * max_hp", tag = "Gore Drinker" }, { type = "consume" }] }]
+[auras.death_wish]
+name = "Death Wish"
+duration = 30
+mods = [{ stat = "phys_dmg_done", mul = 1.2 }, { stat = "dmg_taken", mul = 1.05 }, { stat = "immune_fear", add = 1 }]
+[auras.berserker_rage]
+name = "Berserker Rage"
+duration = 10
+mods = [{ stat = "immune_fear", add = 1 }, { stat = "immune_incap", add = 1 }]
+[auras.bloodrage]
+name = "Bloodrage"
+duration = 10
+tick = { interval = 1, effects = [{ type = "resource", res = "rage", amount = "1 + 0.25 * t.improved_bloodrage" }] }
+[auras.last_stand]
+name = "Last Stand"
+duration = 20
+mods = [{ stat = "max_hp_mult", mul = 1.3 }]
+on_apply = [{ type = "resource", res = "hp", amount = "0" }]
+[auras.shield_block]
+name = "Shield Block"
+duration = 7
+charges = 2
+mods = [{ stat = "block", add = 75 }]
+procs = [{ on = "block", effects = [{ type = "consume" }] }]
+[auras.shield_wall]
+name = "Shield Wall"
+duration = 12
+mods = [{ stat = "dmg_taken", mul = 0.4 }]
+[auras.thunder_clap]
+name = "Thunder Clap"
+debuff = true
+per_source = false
+duration = "r.dur"
+text = "Time between attacks +20%."
+mods = [{ stat = "melee_haste", mul = "1 / 1.2" }]
+[auras.hamstring]
+name = "Hamstring"
+debuff = true
+per_source = false
+mechanic = "slow"
+duration = 15
+slow = "r.slow / 100"
+text = "Movement slowed 40/45/50% by rank."
+[auras.retaliation]
+name = "Retaliation"
+duration = 15
+charges = 30
+procs = [{ on = "struck_melee", effects = [{ type = "damage", weapon = "mh", target = "target", no_proc = true, tag = "Retaliation" }, { type = "consume" }] }]
+[auras.challenging_shout]
+name = "Challenging Shout"
+debuff = true
+per_source = false
+duration = 6
+on_apply = [{ type = "taunt", duration = 6 }]
+[auras.bloodthirst_speed]
+name = "Bloodthirst"
+duration = 10
+speed = 0.1
+[auras.piercing_howl]
+name = "Piercing Howl"
+debuff = true
+per_source = false
+mechanic = "slow"
+duration = 6
+slow = 0.5
+text = "Movement slowed 50%."
+[auras.sweeping_strikes]
+name = "Sweeping Strikes"
+duration = 20
+charges = 5
+text = "Your next 5 melee attacks also hit a second nearby enemy."
+# Each melee hit that lands on one enemy while another is alive is repeated
+# on that other enemy for the damage the first hit dealt (as in the original
+# game: the copy uses the first target's armor and cannot crit or miss on its
+# own) and uses a charge. The mark tells the copy which enemy to skip.
+procs = [{ on = "melee_landed", if = "enemies >= 2", effects = [
+  { type = "aura", aura = "sweeping_mark", target = "target" },
+  { type = "damage", school = "physical", hit = "auto", can_crit = false, fixed = true, no_proc = true, amount = "event.amount", mult = "target.aura.sweeping_mark.up ? 0 : 1", target = "enemies", max_targets = "target.alive ? 2 : 1", tag = "Sweeping Strikes" },
+  { type = "remove_aura", aura = "sweeping_mark", target = "target" },
+  { type = "consume" },
+] }]
+[auras.sweeping_mark]
+name = "Sweeping Strikes target"
+hidden = true
+debuff = true
+duration = 1
+text = "Marks the enemy the hit came from, so the Sweeping Strikes copy goes to another one."
+[auras.mortal_wound]
+name = "Mortal Strike"
+debuff = true
+per_source = false
+duration = 10
+mods = [{ stat = "heal_taken", mul = 0.5 }]
+
+# ------------------------------------------------------------------ spells
+# Stance requirements follow the game's spell data (the `forms` each spell
+# lists). Rage costs in the spell data are in tenths of a point.
+# The three stances share one 1 sec cooldown (category 47 in the spell data).
+[spells.battle_stance]
+name = "Battle Stance"
+icon = "ability_warrior_offensivestance"
+off_gcd = true
+cooldown = 1
+cd_group = "stance"
+target = "self"
+ranks = [{ level = 1, id = 2457 }]
+effects = [{ type = "aura", aura = "battle_stance" }]
+[spells.defensive_stance]
+name = "Defensive Stance"
+icon = "ability_warrior_defensivestance"
+off_gcd = true
+cooldown = 1
+cd_group = "stance"
+target = "self"
+ranks = [{ level = 10, id = 71 }]
+effects = [{ type = "aura", aura = "defensive_stance" }]
+[spells.berserker_stance]
+name = "Berserker Stance"
+icon = "ability_racial_avatar"
+off_gcd = true
+cooldown = 1
+cd_group = "stance"
+target = "self"
+ranks = [{ level = 30, id = 2458 }]
+effects = [{ type = "aura", aura = "berserker_stance" }]
+
+[spells.heroic_strike]
+name = "Heroic Strike"
+icon = "ability_rogue_ambush"
+next_swing = true
+cost = { rage = 15 }
+ranks = [
+  { level = 1, id = 78, bonus = 11 },
+  { level = 8, id = 284, bonus = 21 },
+  { level = 16, id = 285, bonus = 32 },
+  { level = 24, id = 1608, bonus = 44 },
+  { level = 32, id = 11564, bonus = 58 },
+  { level = 40, id = 11565, bonus = 80 },
+  { level = 48, id = 11566, bonus = 111 },
+  { level = 56, id = 11567, bonus = 138 },
+  { level = 60, id = 25286, bonus = 157 },
+]
+effects = [{ type = "damage", weapon = "mh", amount = "r.bonus", threat = "opt.warrior_heroic_strike_threat" }]
+
+[spells.cleave]
+name = "Cleave"
+range = 5
+radius = 0
+icon = "ability_warrior_cleave"
+next_swing = true
+cost = { rage = 20 }
+ranks = [
+  { level = 20, id = 845, bonus = 5 },
+  { level = 30, id = 7369, bonus = 10 },
+  { level = 40, id = 11608, bonus = 18 },
+  { level = 50, id = 11609, bonus = 32 },
+  { level = 60, id = 20569, bonus = 50 },
+]
+effects = [{ type = "damage", weapon = "mh", amount = "r.bonus", target = "enemies", max_targets = 2 }]
+
+[spells.bloodthirst]
+name = "Bloodthirst"
+icon = "spell_nature_bloodlust"
+talent = "bloodthirst"
+cost = { rage = 30 }
+cooldown = 6
+text = "Forever: 45% of attack power plus a flat amount, and 10% movement speed for 10 sec instead of Classic's healing."
+ranks = [
+  { level = 40, id = 23881, bonus = 30 },
+  { level = 48, id = 23892, bonus = 37 },
+  { level = 54, id = 23893, bonus = 43 },
+  { level = 60, id = 23894, bonus = 48 },
+]
+effects = [
+  { type = "aura", aura = "bloodthirst_speed" },
+  { type = "damage", school = "physical", amount = "0.45 * ap + r.bonus" },
+  { type = "emit", event = "gore_trigger" },
+]
+
+[spells.mortal_strike]
+name = "Mortal Strike"
+icon = "ability_warrior_savageblow"
+talent = "mortal_strike"
+cost = { rage = 30 }
+cooldown = 6
+ranks = [
+  { level = 40, id = 12294, bonus = 85 },
+  { level = 48, id = 21551, bonus = 110 },
+  { level = 54, id = 21552, bonus = 135 },
+  { level = 60, id = 21553, bonus = 160 },
+]
+effects = [{ type = "damage", weapon = "mh", normalized = true, amount = "r.bonus", on_hit = [{ type = "aura", aura = "mortal_wound", target = "target" }] }]
+
+[spells.whirlwind]
+name = "Whirlwind"
+radius = 8
+icon = "ability_whirlwind"
+cost = { rage = 25 }
+cooldown = 10
+requires = "aura.berserker_stance.up"
+ranks = [{ level = 36, id = 1680 }]
+text = "Hits up to 4 enemies with both weapons (Forever)."
+effects = [
+  { type = "damage", weapon = "mh", normalized = true, target = "enemies", max_targets = 4 },
+  { type = "if", cond = "dual_wield", then = [{ type = "damage", weapon = "oh", normalized = true, weapon_mult = "offhand_mult", target = "enemies", max_targets = 4 }] },
+]
+
+[spells.execute]
+name = "Execute"
+icon = "inv_sword_48"
+cost = { rage = 15 }
+requires = "target.hp_pct < 0.2 && (aura.battle_stance.up || aura.berserker_stance.up)"
+# `per` is the damage for each point of Rage left after the cost
+ranks = [
+  { level = 24, id = 5308, base = 125, per = 3 },
+  { level = 32, id = 20658, base = 200, per = 6 },
+  { level = 40, id = 20660, base = 325, per = 9 },
+  { level = 48, id = 20661, base = 450, per = 12 },
+  { level = 56, id = 20662, base = 600, per = 15 },
+]
+effects = [
+  { type = "damage", school = "physical", amount = "r.base + r.per * rage" },
+  { type = "resource", res = "rage", amount = 0, set = true },
+]
+
+[spells.overpower]
+name = "Overpower"
+icon = "ability_meleedamage"
+cost = { rage = 5 }
+cooldown = 5
+requires = "(aura.overpower_ready.up || aura.bloodthrill.up) && aura.battle_stance.up"
+ranks = [
+  { level = 12, id = 7384, bonus = 5 },
+  { level = 28, id = 7887, bonus = 15 },
+  { level = 44, id = 11584, bonus = 25 },
+  { level = 60, id = 11585, bonus = 35 },
+]
+effects = [
+  { type = "damage", weapon = "mh", normalized = true, amount = "r.bonus", unavoidable = true },   # can miss, but not be dodged, parried or blocked
+  { type = "remove_aura", aura = "overpower_ready" },
+  { type = "remove_aura", aura = "bloodthrill" },
+]
+
+[spells.rend]
+name = "Rend"
+range = 5
+icon = "ability_gouge"
+cost = { rage = 10 }
+requires = "aura.battle_stance.up || aura.defensive_stance.up"
+# damage per 3 sec tick and duration
+ranks = [
+  { level = 4, id = 772, tick = 5, dur = 9 },
+  { level = 10, id = 6546, tick = 7, dur = 12 },
+  { level = 20, id = 6547, tick = 9, dur = 15 },
+  { level = 30, id = 6548, tick = 11, dur = 18 },
+  { level = 40, id = 11572, tick = 14, dur = 21 },
+  { level = 50, id = 11573, tick = 18, dur = 21 },
+  { level = 60, id = 11574, tick = 21, dur = 21 },
+]
+effects = [{ type = "aura", aura = "rend", target = "target" }]
+
+[spells.slam]
+name = "Slam"
+icon = "ability_warrior_decisivestrike"
+cost = { rage = 15 }
+cast_time = 1.5
+cooldown = 18
+ranks = [
+  { level = 20, id = 1240193, bonus = 16 },
+  { level = 30, id = 1464, bonus = 32 },
+  { level = 38, id = 8820, bonus = 43 },
+  { level = 46, id = 11604, bonus = 68 },
+  { level = 54, id = 11605, bonus = 87 },
+]
+effects = [{ type = "damage", weapon = "mh", amount = "r.bonus" }]
+
+[spells.thunder_clap]
+name = "Thunder Clap"
+radius = 8
+icon = "spell_nature_thunderclap"
+cost = { rage = 20 }
+cooldown = 6
+requires = "aura.battle_stance.up || aura.defensive_stance.up"
+text = "Forever: up to 4 enemies, and 20% longer between their attacks."
+ranks = [
+  { level = 6, id = 6343, dmg = 10, dur = 10 },
+  { level = 18, id = 8198, dmg = 23, dur = 14 },
+  { level = 28, id = 8204, dmg = 37, dur = 18 },
+  { level = 38, id = 8205, dmg = 55, dur = 22 },
+  { level = 48, id = 11580, dmg = 82, dur = 26 },
+  { level = 58, id = 11581, dmg = 103, dur = 30 },
+]
+effects = [{ type = "damage", school = "physical", hit = "spell", min = "r.dmg", max = "r.dmg", target = "enemies", max_targets = 4, threat = "opt.warrior_thunder_clap_threat", on_hit = [{ type = "aura", aura = "thunder_clap", target = "target" }] }]
+
+[spells.revenge]
+name = "Revenge"
+icon = "ability_warrior_revenge"
+cost = { rage = 5 }
+cooldown = 5
+requires = "aura.revenge_ready.up && aura.defensive_stance.up"
+ranks = [
+  { level = 14, id = 6572, lo = 20, hi = 24 },
+  { level = 24, id = 6574, lo = 31, hi = 37 },
+  { level = 34, id = 7379, lo = 43, hi = 53 },
+  { level = 44, id = 11600, lo = 73, hi = 91 },
+  { level = 54, id = 11601, lo = 109, hi = 133 },
+  { level = 60, id = 25288, lo = 138, hi = 168 },
+]
+effects = [
+  { type = "damage", school = "physical", min = "r.lo", max = "r.hi", threat = "opt.warrior_revenge_threat" },
+  { type = "remove_aura", aura = "revenge_ready" },
+]
+
+[spells.shield_slam]
+name = "Shield Slam"
+icon = "inv_shield_05"
+talent = "shield_slam"
+cost = { rage = 20 }
+cooldown = 6
+requires = "has_shield"
+ranks = [
+  { level = 40, id = 23922, lo = 421, hi = 439 },
+  { level = 48, id = 23923, lo = 494, hi = 516 },
+  { level = 54, id = 23924, lo = 567, hi = 593 },
+  { level = 60, id = 23925, lo = 640, hi = 670 },
+]
+effects = [{ type = "damage", school = "physical", min = "r.lo + block_value", max = "r.hi + block_value", threat = "opt.warrior_shield_slam_threat" }]
+
+[spells.intimidating_shout]
+name = "Intimidating Shout"
+range = 10
+radius = 8
+icon = "ability_golemthunderclap"
+target = "enemy"
+cost = { rage = 25 }
+cooldown = 180
+text = "The target cowers in place for 8 sec, and up to five other enemies within 8 yards of you run in fear (damage can break it)."
+ranks = [{ level = 22, id = 5246 }]
+effects = [
+  { type = "aura", aura = "cower", target = "target", duration = 8 },
+  { type = "aura", aura = "fear", target = "others_near_me", max_targets = 5, duration = 8 },
+]
+
+[spells.retaliation]
+name = "Retaliation"
+icon = "ability_warrior_challange"
+target = "self"
+cooldown = 900
+requires = "aura.battle_stance.up"
+text = "For 15 sec, strikes back at each melee attack you take (up to 30)."
+ranks = [{ level = 20, id = 20230 }]
+effects = [{ type = "aura", aura = "retaliation" }]
+
+[spells.pummel]
+name = "Pummel"
+range = 5
+icon = "inv_gauntlets_04"
+cost = { rage = 10 }
+cooldown = 10
+requires = "aura.berserker_stance.up"
+text = "Interrupts a spell and locks out its school for 4 sec."
+ranks = [{ level = 38, id = 6552, dmg = 20 }, { level = 58, id = 6554, dmg = 50 }]
+effects = [{ type = "damage", school = "physical", min = "r.dmg", max = "r.dmg", on_hit = [{ type = "interrupt", lockout = 4 }] }]
+
+[spells.mocking_blow]
+name = "Mocking Blow"
+range = 5
+icon = "ability_warrior_punishingblow"
+cost = { rage = 10 }
+cooldown = 120
+requires = "aura.battle_stance.up"
+text = "A blow that makes the target attack you for 6 sec."
+ranks = [
+  { level = 16, id = 694, dmg = 22 },
+  { level = 26, id = 7400, dmg = 31 },
+  { level = 36, id = 7402, dmg = 46 },
+  { level = 46, id = 20559, dmg = 71 },
+  { level = 56, id = 20560, dmg = 93 },
+]
+effects = [{ type = "damage", school = "physical", min = "r.dmg", max = "r.dmg", on_hit = [{ type = "taunt", duration = 6 }] }]
+
+[spells.challenging_shout]
+name = "Challenging Shout"
+radius = 10
+icon = "ability_bullrush"
+target = "self"
+cost = { rage = 5 }
+cooldown = 600
+text = "Every enemy within 10 yards attacks you for 6 sec."
+ranks = [{ level = 26, id = 1161 }]
+effects = [{ type = "aura", aura = "challenging_shout", target = "enemies" }]
+
+[spells.taunt]
+name = "Taunt"
+range = 5
+icon = "spell_nature_reincarnation"
+target = "enemy"
+off_gcd = true
+cooldown = 8
+requires = "aura.defensive_stance.up"
+ranks = [{ level = 10, id = 355 }]
+text = "Forces the target to attack you for 3 sec, and raises your threat to the top of its list."
+effects = [{ type = "taunt", duration = 3 }]
+
+[spells.sunder_armor]
+name = "Sunder Armor"
+range = 5
+icon = "ability_warrior_sunder"
+cost = { rage = 15 }
+# armor removed per application (up to 5) and the threat the spell data lists
+ranks = [
+  { level = 10, id = 7386, armor = 90, threat = 34 },
+  { level = 22, id = 7405, armor = 180, threat = 75 },
+  { level = 34, id = 8380, armor = 270, threat = 117 },
+  { level = 46, id = 11596, armor = 360, threat = 158 },
+  { level = 58, id = 11597, armor = 450, threat = 206 },
+]
+effects = [{ type = "aura", aura = "sunder_armor", target = "target" }, { type = "threat", amount = "r.threat" }]
+
+[spells.shield_block]
+name = "Shield Block"
+icon = "ability_defend"
+cost = { rage = 10 }
+cooldown = 5
+off_gcd = true
+requires = "has_shield && aura.defensive_stance.up"
+target = "self"
+ranks = [{ level = 16, id = 2565 }]
+effects = [{ type = "aura", aura = "shield_block" }]
+
+[spells.shield_wall]
+name = "Shield Wall"
+icon = "ability_warrior_shieldwall"
+cooldown = 900
+requires = "has_shield && aura.defensive_stance.up"
+target = "self"
+text = "Forever: 60% less damage taken for 12 sec, 15 min cooldown."
+ranks = [{ level = 28, id = 871 }]
+effects = [{ type = "aura", aura = "shield_wall" }]
+
+[spells.shield_bash]
+name = "Shield Bash"
+icon = "ability_warrior_shieldbash"
+cost = { rage = 10 }
+cooldown = 12
+requires = "has_shield && (aura.battle_stance.up || aura.defensive_stance.up)"
+text = "Interrupts and locks out the school for 6 sec."
+ranks = [
+  { level = 12, id = 72, dmg = 6 },
+  { level = 32, id = 1671, dmg = 18 },
+  { level = 52, id = 1672, dmg = 45 },
+]
+effects = [{ type = "damage", school = "physical", min = "r.dmg", max = "r.dmg", on_hit = [
+  { type = "interrupt", lockout = 6 },
+  { type = "chance", p = "0.5 * t.improved_shield_bash", then = [{ type = "aura", aura = "silence", target = "target", duration = 3 }] },
+] }]
+
+[spells.hamstring]
+name = "Hamstring"
+icon = "ability_shockwave"
+cost = { rage = 10 }
+requires = "aura.battle_stance.up || aura.berserker_stance.up"
+text = "Slows movement 40/45/50% by rank for 15 sec."
+ranks = [
+  { level = 8, id = 1715, dmg = 5, slow = 40 },
+  { level = 32, id = 7372, dmg = 18, slow = 45 },
+  { level = 54, id = 7373, dmg = 45, slow = 50 },
+]
+effects = [{ type = "damage", school = "physical", min = "r.dmg", max = "r.dmg", on_hit = [
+  { type = "aura", aura = "hamstring", target = "target" },
+  { type = "chance", p = "0.05 * t.improved_hamstring", then = [{ type = "aura", aura = "root", target = "target", duration = 5 }] },
+] }]
+
+[spells.piercing_howl]
+name = "Piercing Howl"
+radius = 10
+icon = "spell_shadow_deathscream"
+talent = "piercing_howl"
+cost = { rage = 10 }
+ranks = [{ level = 20, id = 12323 }]
+effects = [{ type = "aura", aura = "piercing_howl", target = "enemies" }]
+
+[spells.sweeping_strikes]
+name = "Sweeping Strikes"
+icon = "ability_rogue_slicedice"
+talent = "sweeping_strikes"
+cost = { rage = 30 }
+cooldown = 30
+off_gcd = true
+target = "self"
+requires = "aura.battle_stance.up"
+ranks = [{ level = 30, id = 12292 }]
+effects = [{ type = "aura", aura = "sweeping_strikes" }]
+
+[spells.spearing_strike]
+name = "Spearing Strike"
+icon = "inv_spear_01"
+talent = "spearing_strike"
+cost = { rage = 15 }
+cooldown = 20
+requires = "aura.battle_stance.up"
+ranks = [{ level = 1, id = 1310222 }]
+effects = [{ type = "damage", weapon = "mh", normalized = true, weapon_mult = "(target.giant || target.dragonkin) ? 1.2 : 0.4" }]
+
+[spells.battle_shout]
+name = "Battle Shout"
+radius = 20
+icon = "ability_warrior_battleshout"
+cost = { rage = 10 }
+target = "self"
+# attack power when learned, growing with the caster's level up to max_level
+ranks = [
+  { level = 1, id = 6673, ap = 9, ap_per_level = 0.3, max_level = 11 },
+  { level = 12, id = 5242, ap = 21, ap_per_level = 0.3, max_level = 21 },
+  { level = 22, id = 6192, ap = 33, ap_per_level = 0.3, max_level = 31 },
+  { level = 32, id = 11549, ap = 51, ap_per_level = 0.6, max_level = 41 },
+  { level = 42, id = 11550, ap = 78, ap_per_level = 0.6, max_level = 51 },
+  { level = 52, id = 11551, ap = 111, ap_per_level = 0.6, max_level = 61 },
+  { level = 60, id = 25289, ap = 139, ap_per_level = 0.6, max_level = 61 },
+]
+effects = [{ type = "aura", aura = "battle_shout" }]
+
+[spells.demoralizing_shout]
+name = "Demoralizing Shout"
+radius = 10
+icon = "ability_warrior_warcry"
+cost = { rage = 10 }
+text = "Forever: lasts 45 sec. Lowers the attack power of enemies within 10 yards."
+# attack power removed and threat, both growing with the caster's level
+ranks = [
+  { level = 14, id = 1160, ap = 49, ap_per_level = 1.4, threat = 11, threat_per_level = 0.8, max_level = 24 },
+  { level = 24, id = 6190, ap = 77, ap_per_level = 1.4, threat = 19, threat_per_level = 0.8, max_level = 34 },
+  { level = 34, id = 11554, ap = 98, ap_per_level = 1.4, threat = 27, threat_per_level = 0.8, max_level = 44 },
+  { level = 44, id = 11555, ap = 147, ap_per_level = 1.4, threat = 35, threat_per_level = 0.8, max_level = 54 },
+  { level = 54, id = 11556, ap = 196, ap_per_level = 1.4, threat = 43, threat_per_level = 0.8, max_level = 64 },
+]
+effects = [{ type = "aura", aura = "demoralizing_shout", target = "enemies" }, { type = "threat", amount = "r.threat" }]
+
+[spells.bloodrage]
+name = "Bloodrage"
+icon = "ability_racial_bloodrage"
+off_gcd = true
+cooldown = 60
+target = "self"
+cost = { hp = "opt.bloodrage_hp_cost * base_hp" }
+ranks = [{ level = 10, id = 2687 }]
+effects = [
+  { type = "resource", res = "rage", amount = "10 * (1 + 0.25 * t.improved_bloodrage)" },
+  { type = "aura", aura = "bloodrage" },
+  { type = "emit", event = "gore_trigger" },
+]
+
+[spells.berserker_rage]
+name = "Berserker Rage"
+icon = "spell_nature_ancestralguardian"
+cooldown = 30
+target = "self"
+requires = "aura.berserker_stance.up"
+usable_while = ["fear", "incap"]
+ranks = [{ level = 30, id = 18499 }]
+effects = [
+  { type = "dispel", mechanics = ["fear", "incap"] },
+  { type = "aura", aura = "berserker_rage" },
+  { type = "resource", res = "rage", amount = "5 * t.improved_berserker_rage" },
+  { type = "emit", event = "gore_trigger" },
+]
+
+[spells.death_wish]
+name = "Death Wish"
+icon = "spell_shadow_deathpact"
+talent = "death_wish"
+cost = { rage = 10 }
+cooldown = 180
+target = "self"
+ranks = [{ level = 1, id = 12328 }]
+effects = [{ type = "aura", aura = "death_wish" }, { type = "emit", event = "gore_trigger" }]
+
+[spells.victory_rush]
+name = "Victory Rush"
+icon = "ability_warrior_devastate"
+cooldown = 30
+requires = "aura.victory_rush_ready.up"
+text = "(1 + 15% AP) damage, heals 10% of max health, usable 20 sec after a kill, 30 sec cooldown."
+ranks = [{ level = 20, id = 402927 }]
+effects = [
+  { type = "damage", school = "physical", amount = "1 + 0.15 * ap" },
+  { type = "heal", target = "self", amount = "0.10 * max_hp", tag = "Victory Rush" },
+  { type = "remove_aura", aura = "victory_rush_ready" },
+]
+
+[spells.last_stand]
+name = "Last Stand"
+icon = "spell_holy_ashestoashes"
+talent = "last_stand"
+off_gcd = true
+cooldown = 180
+target = "self"
+ranks = [{ level = 1, id = 12975 }]
+effects = [{ type = "aura", aura = "last_stand" }, { type = "resource", res = "hp", amount = "0.3 / 1.3 * max_hp" }]
+
+[spells.charge]
+name = "Charge"
+range = 25
+min_range = 8
+icon = "ability_warrior_charge"
+target = "enemy"
+off_gcd = true
+cooldown = 15
+requires = "aura.battle_stance.up || (t.vanguard > 0 && aura.defensive_stance.up)"
+text = "Rushes to an enemy 8 to 25 yards away and stuns it for 1 sec on arrival."
+# Rage gained
+ranks = [{ level = 4, id = 100, gain = 9 }, { level = 26, id = 6178, gain = 12 }, { level = 46, id = 11578, gain = 15 }]
+effects = [
+  { type = "resource", res = "rage", amount = "r.gain + 3 * t.improved_charge" },
+  { type = "charge", then = [{ type = "aura", aura = "stun", target = "target", duration = 1 }] },
+]
+
+[spells.intercept]
+name = "Intercept"
+range = 25
+min_range = 8
+icon = "ability_rogue_sprint"
+target = "enemy"
+off_gcd = true
+cost = { rage = 10 }
+cooldown = 30
+requires = "aura.berserker_stance.up"
+text = "Rushes to an enemy 8 to 25 yards away, hits it and stuns it for 3 sec."
+ranks = [{ level = 30, id = 20252, dmg = 25 }, { level = 42, id = 20616, dmg = 45 }, { level = 52, id = 20617, dmg = 65 }]
+effects = [{ type = "charge", then = [{ type = "damage", school = "physical", min = "r.dmg", max = "r.dmg", on_hit = [{ type = "aura", aura = "stun", target = "target", duration = 3 }] }] }]
+
+[spells.disarm]
+name = "Disarm"
+range = 5
+icon = "ability_warrior_disarm"
+cost = { rage = 20 }
+cooldown = 60
+requires = "aura.defensive_stance.up"
+ranks = [{ level = 18, id = 676 }]
+effects = [{ type = "aura", aura = "disarm", target = "target", duration = 10 }]
+
+[spells.concussion_blow]
+name = "Concussion Blow"
+range = 5
+icon = "ability_thunderbolt"
+talent = "concussion_blow"
+cost = { rage = 10 }
+cooldown = 45
+off_gcd = true
+ranks = [{ level = 30, id = 12809 }]
+effects = [{ type = "aura", aura = "stun", target = "target", duration = 5 }]
+
+# ------------------------------------------------------------------ rotations
+[rotations.fury_dw]
+# the Vampire builds heal themselves in the fight (Gore Drinker), so they eat
+# at 70% instead of 85% before a double or a tougher pull
+eat_below = "pull.size >= 2 || pull.danger > 1 ? (t.gore_drinker > 0 ? 0.7 : 0.85) : 0.5"
+# Same priority as the earlier Python sim.
+desc = "Fury dual wield: Bloodthirst > Whirlwind > Heroic Strike, cooldowns on use"
+# Charge needs Battle Stance, so it waits there between pulls and moves to
+# Berserker Stance once it has charged (Tactical Mastery keeps 10 Rage)
+precombat = ["battle_stance", "battle_shout"]
+opener = ["charge"]
+actions = [
+  { cast = "healing_potion", if = "potions && hp_pct < 0.2", emergency = true },
+  # back to Berserker Stance after a charge, an ambush or a stance dance,
+  # unless Retaliation (Battle Stance) or Disarm (Defensive Stance) is due
+  { cast = "berserker_stance", if = "!aura.berserker_stance.up && !(aura.battle_stance.up && enemies >= 2 && hp_pct < 0.5 && cd.retaliation.ready) && !(aura.defensive_stance.up && target.is_player && target.dist < 6 && target.ap > 3 * level && target.ap > target.rap && !target.disarmed && cd.disarm.ready)", upkeep = false },
+  { cast = "victory_rush" },
+  { cast = "last_stand", if = "hp_pct < 0.25", emergency = true },
+  # Retaliation needs Battle Stance: step into it when two are on you
+  { cast = "battle_stance", if = "!aura.battle_stance.up && enemies >= 2 && hp_pct < 0.5 && known.retaliation && cd.retaliation.ready", emergency = true },
+  { cast = "retaliation", if = "enemies >= 2 && hp_pct < 0.5", emergency = true },
+  # against a player: Intercept one who keeps out of reach, Pummel a cast, and
+  # with Tactical Mastery to keep the Rage, step into Defensive Stance to
+  # Disarm one who fights in melee with weapons
+  { cast = "intercept", if = "target.is_player" },
+  { cast = "pummel", if = "target.casting" },
+  { cast = "defensive_stance", if = "!aura.defensive_stance.up && known.disarm && t.improved_tactical_mastery >= 4 && target.is_player && target.dist < 6 && target.ap > 3 * level && target.ap > target.rap && !target.disarmed && cd.disarm.ready && rage >= 20" },
+  { cast = "disarm", if = "target.is_player && target.ap > 3 * level && target.ap > target.rap" },
+  { cast = "bloodrage", if = "rage < 40" },
+  { cast = "berserker_rage", if = "rage < 80" },
+  # damage cooldowns only when you can hit: not disarmed, not stuck out of reach
+  { cast = "blood_fury", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "berserking", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "death_wish", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  # shout as a double starts: both hit softer for the whole fight
+  { cast = "demoralizing_shout", if = "enemies >= 2 && !target.aura.demoralizing_shout.up && cc_near == 0" },
+  { cast = "hamstring", if = "(target.is_player || target.fleeing) && !target.slowed && rage >= 20" },
+  { cast = "execute", if = "target.hp_pct < 0.2 && (level >= 40 || rage <= 30 || target.hp < 0.8 * (r.base + r.per * (rage - 15)))" },
+  # panic, after Execute: the target cowers in place and the others run (a
+  # lone player too: a few free seconds of hits, and its pet runs)
+  { cast = "intimidating_shout", if = "(enemies >= 2 || target.is_player) && hp_pct < 0.4 && cc_near == 0" },
+  { cast = "bloodthirst" },
+  { cast = "whirlwind", if = "!known.bloodthirst || cd.bloodthirst.remains > 1.5 || rage >= 55" },
+  { cast = "heroic_strike", if = "rage >= 60 && target.hp_pct >= 0.2" },
+  { cast = "battle_shout", if = "!aura.battle_shout.up" },
+]
+rest = [
+  { cast = "cannibalize", if = "hp_pct < 0.75" },
+  { cast = "rapid_regeneration", if = "hp_pct < 0.7" },
+]
+
+[rotations.fury]
+eat_below = "pull.size >= 2 || pull.danger > 1 ? 0.85 : 0.5"
+desc = "Fury dual wield: Battle Stance with Rend, Overpower, Thunder Clap and Heroic Strike until Whirlwind at 36, then Berserker Stance with Bloodthirst > Whirlwind > Heroic Strike; Cleave on two or more; against players Intercept, Pummel and, with Improved Tactical Mastery, a step into Defensive Stance to Disarm"
+# Berserker Stance comes at 30, but it has nothing to press until Whirlwind
+# (36) and Bloodthirst (40), so the rotation stays in Battle Stance until then.
+# Charge needs Battle Stance, so it waits there between pulls and moves to
+# Berserker Stance once it has charged (Tactical Mastery keeps 10 Rage)
+precombat = ["battle_stance", "battle_shout"]
+opener = ["charge"]
+actions = [
+  { cast = "healing_potion", if = "potions && hp_pct < 0.2", emergency = true },
+  # back to Berserker Stance after a charge, an ambush or a stance dance,
+  # unless Retaliation (Battle Stance) or Disarm (Defensive Stance) is due
+  { cast = "berserker_stance", if = "known.whirlwind && !aura.berserker_stance.up && !(aura.battle_stance.up && enemies >= 2 && hp_pct < 0.5 && cd.retaliation.ready) && !(aura.defensive_stance.up && target.is_player && target.dist < 6 && target.ap > 3 * level && target.ap > target.rap && !target.disarmed && cd.disarm.ready)", upkeep = false },
+  { cast = "will_to_survive" },
+  { cast = "victory_rush" },
+  { cast = "last_stand", if = "hp_pct < 0.25", emergency = true },
+  { cast = "stoneform", if = "hp_pct < 0.5", emergency = true },
+  # Retaliation needs Battle Stance: step into it when two are on you
+  { cast = "battle_stance", if = "!aura.battle_stance.up && enemies >= 2 && hp_pct < 0.5 && known.retaliation && cd.retaliation.ready", emergency = true },
+  { cast = "retaliation", if = "enemies >= 2 && hp_pct < 0.5", emergency = true },
+  # against a player: Intercept one who keeps out of reach, Pummel a cast, and
+  # with Tactical Mastery to keep the Rage, step into Defensive Stance to
+  # Disarm one who fights in melee with weapons
+  { cast = "intercept", if = "target.is_player" },
+  { cast = "pummel", if = "target.casting" },
+  { cast = "defensive_stance", if = "!aura.defensive_stance.up && known.disarm && t.improved_tactical_mastery >= 4 && target.is_player && target.dist < 6 && target.ap > 3 * level && target.ap > target.rap && !target.disarmed && cd.disarm.ready && rage >= 20" },
+  { cast = "disarm", if = "target.is_player && target.ap > 3 * level && target.ap > target.rap" },
+  { cast = "bloodrage", if = "rage < 40" },
+  { cast = "berserker_rage", if = "rage < 80" },
+  # damage cooldowns only when you can hit: not disarmed, not stuck out of reach
+  { cast = "blood_fury", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "berserking", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "elunes_light", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "eureka", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "death_wish", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  # shout as a double starts: both hit softer for the whole fight
+  { cast = "demoralizing_shout", if = "enemies >= 2 && !target.aura.demoralizing_shout.up && cc_near == 0" },
+  { cast = "hamstring", if = "(target.is_player || target.fleeing) && !target.slowed && rage >= 20" },
+  { cast = "execute", if = "target.hp_pct < 0.2 && (level >= 40 || rage <= 30 || target.hp < 0.8 * (r.base + r.per * (rage - 15)))" },
+  # panic, after Execute: the target cowers in place and the others run (a
+  # lone player too: a few free seconds of hits, and its pet runs)
+  { cast = "intimidating_shout", if = "(enemies >= 2 || target.is_player) && hp_pct < 0.4 && cc_near == 0" },
+  { cast = "bloodthirst" },
+  { cast = "whirlwind", if = "!known.bloodthirst || cd.bloodthirst.remains > 1.5 || rage >= 55" },
+  { cast = "overpower" },
+  { cast = "rend", if = "!target.aura.rend.up && target.hp_pct > 0.5" },
+  { cast = "thunder_clap", if = "(enemies >= 2 || target.is_player) && !target.aura.thunder_clap.up && cc_near == 0" },
+  { cast = "cleave", if = "enemies >= 2 && rage >= 50" },
+  { cast = "heroic_strike", if = "enemies < 2 && rage >= (known.whirlwind ? 60 : 40) && target.hp_pct >= 0.2" },
+  { cast = "battle_shout", if = "!aura.battle_shout.up" },
+]
+rest = [
+  { cast = "cannibalize", if = "hp_pct < 0.75" },
+  { cast = "rapid_regeneration", if = "hp_pct < 0.7" },
+]
+
+[rotations.arms_2h]
+eat_below = "pull.size >= 2 || pull.danger > 1 ? 0.85 : 0.5"
+desc = "Arms two-hander in Battle Stance: Mortal Strike > Overpower > Rend > Slam, Spearing Strike and Heroic Strike with spare Rage; Sweeping Strikes, Thunder Clap and Cleave on two or more; against players it steps into Berserker Stance to Intercept or Pummel and into Defensive Stance to Disarm"
+precombat = ["battle_stance", "battle_shout"]
+opener = ["charge"]
+actions = [
+  { cast = "healing_potion", if = "potions && hp_pct < 0.2", emergency = true },
+  { cast = "will_to_survive" },
+  { cast = "victory_rush" },
+  { cast = "last_stand", if = "hp_pct < 0.25", emergency = true },
+  { cast = "stoneform", if = "hp_pct < 0.5", emergency = true },
+  { cast = "retaliation", if = "enemies >= 2 && hp_pct < 0.5", emergency = true },
+  # stance dancing against a player (Tactical Mastery keeps the Rage):
+  # Berserker Stance to Intercept one who keeps out of reach (not mid-Charge
+  # or rooted) or to Pummel a cast, Defensive Stance to Disarm one who fights
+  # in melee with weapons (more melee than ranged attack power), then back
+  { cast = "berserker_stance", if = "target.is_player && !aura.berserker_stance.up && rage >= 10 && (target.dist > 8 && target.dist < 25 && cd.intercept.ready && cd.charge.remains < 14 && !frozen && !rooted || target.dist < 6 && target.casting && known.pummel && cd.pummel.ready)" },
+  { cast = "intercept", if = "target.is_player" },
+  { cast = "pummel", if = "target.is_player && target.casting" },
+  { cast = "defensive_stance", if = "!aura.defensive_stance.up && known.disarm && t.improved_tactical_mastery >= 4 && target.is_player && target.dist < 6 && target.ap > 3 * level && target.ap > target.rap && !target.disarmed && cd.disarm.ready && rage >= 20" },
+  { cast = "disarm", if = "target.is_player && target.ap > 3 * level && target.ap > target.rap" },
+  { cast = "battle_stance", if = "!aura.battle_stance.up && !(aura.berserker_stance.up && target.is_player && target.dist < 6 && target.casting && cd.pummel.ready) && !(aura.defensive_stance.up && target.is_player && target.dist < 6 && target.ap > 3 * level && target.ap > target.rap && !target.disarmed && cd.disarm.ready)", upkeep = false },
+  { cast = "bloodrage", if = "rage < 40" },
+  # damage cooldowns only when you can hit: not disarmed, not stuck out of reach
+  { cast = "blood_fury", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "berserking", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "elunes_light", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "eureka", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "death_wish", if = "!disarmed && (target.dist < 6 || !(frozen || rooted))" },
+  { cast = "sweeping_strikes", if = "enemies >= 2" },
+  # shout as a double starts: both hit softer for the whole fight
+  { cast = "demoralizing_shout", if = "enemies >= 2 && !target.aura.demoralizing_shout.up && cc_near == 0" },
+  { cast = "hamstring", if = "(target.is_player || target.fleeing) && !target.slowed && rage >= 20" },
+  { cast = "execute", if = "target.hp_pct < 0.2 && (level >= 40 || rage <= 30 || target.hp < 0.8 * (r.base + r.per * (rage - 15)))" },
+  # panic, after Execute: the target cowers in place and the others run (a
+  # lone player too: a few free seconds of hits, and its pet runs)
+  { cast = "intimidating_shout", if = "(enemies >= 2 || target.is_player) && hp_pct < 0.4 && cc_near == 0" },
+  { cast = "mortal_strike" },
+  { cast = "overpower" },
+  { cast = "rend", if = "!target.aura.rend.up && (target.boss ? target.hp_pct > 0.2 : target.hp_pct > 0.5)" },
+  { cast = "thunder_clap", if = "(enemies >= 2 || target.is_player) && !target.aura.thunder_clap.up && (!known.sweeping_strikes || !cd.sweeping_strikes.ready) && cc_near == 0" },
+  # no 1.5 sec Slam at a target that's out of reach or on the move: it walks out of it
+  { cast = "slam", if = "rage >= 30 && mh.swing_remains >= 1.4 && target.dist < 6 && !target.moving" },
+  { cast = "spearing_strike", if = "enemies < 2 && rage >= 45" },
+  { cast = "cleave", if = "enemies >= 2 && rage >= 40" },
+  { cast = "heroic_strike", if = "enemies < 2 && rage >= 60 && target.hp_pct >= 0.2" },
+  { cast = "battle_shout", if = "!aura.battle_shout.up" },
+]
+rest = [
+  { cast = "cannibalize", if = "hp_pct < 0.75" },
+  { cast = "rapid_regeneration", if = "hp_pct < 0.7" },
+]
+
+[rotations.prot_shield]
+eat_below = "pull.size >= 2 || pull.danger > 1 ? 0.85 : 0.5"
+desc = "Protection with a shield in Defensive Stance: Shield Slam > Revenge > Sunder (two on doubles, five on players and the boss it tanks) > Heroic Strike; Thunder Clap on players and on two or more, Cleave on two or more; Shield Wall when low"
+# Charge needs Battle Stance unless the build has Vanguard, so without it the
+# warrior waits in Battle Stance between pulls and goes back to Defensive
+# Stance once it has charged
+precombat = [
+  { cast = "battle_stance", if = "t.vanguard == 0" },
+  { cast = "defensive_stance", if = "t.vanguard > 0" },
+  "battle_shout",
+]
+# In the boss test a Protection warrior tanks the boss (is_tank): it blocks,
+# Sunders it to five and taunts it back. Your own Protection warrior there
+# is not the tank, so it does neither.
+opener = ["charge"]
+actions = [
+  { cast = "healing_potion", if = "potions && hp_pct < 0.2", emergency = true },
+  # back to Defensive Stance after a charge without Vanguard
+  { cast = "defensive_stance", if = "!aura.defensive_stance.up", upkeep = false },
+  { cast = "will_to_survive" },
+  { cast = "victory_rush" },
+  { cast = "shield_wall", if = "hp_pct < 0.35", emergency = true },
+  { cast = "last_stand", if = "hp_pct < 0.25", emergency = true },
+  { cast = "stoneform", if = "hp_pct < 0.5", emergency = true },
+  { cast = "bloodrage", if = "rage < 30" },
+  { cast = "elunes_light" },
+  { cast = "eureka" },
+  { cast = "taunt", if = "is_tank && !has_aggro" },
+  { cast = "shield_bash", if = "target.casting" },
+  # blocks feed Revenge, so they go out on trash too
+  { cast = "shield_block", if = "rage >= 25 && (!target.boss || is_tank)" },
+  { cast = "concussion_blow", if = "target.is_player" },
+  { cast = "disarm", if = "target.is_player && target.ap > 3 * level && target.ap > target.rap" },   # one who fights in melee with weapons
+  { cast = "execute", if = "target.hp_pct < 0.2 && (level >= 40 || rage <= 30 || target.hp < 0.8 * (r.base + r.per * (rage - 15)))" },
+  { cast = "shield_slam" },
+  { cast = "revenge" },
+  { cast = "thunder_clap", if = "(enemies >= 2 || target.is_player) && !target.aura.thunder_clap.up && cc_near == 0" },
+  # the shout for the boss you tank, doubles and players who fight in melee,
+  # not a lone trash mob
+  { cast = "demoralizing_shout", if = "!target.aura.demoralizing_shout.up && (fight.boss ? is_tank : enemies >= 2 || target.is_player && target.ap > target.rap)" },
+  # Sunder the boss you tank, players and doubles; on a lone trash mob the
+  # Rage does more in Shield Slam and Revenge (solo, you are your own tank)
+  { cast = "sunder_armor", if = "(fight.boss ? is_tank : target.is_player || enemies >= 2) && target.aura.sunder_armor.stacks < (target.is_player || target.boss ? 5 : 2)" },
+  { cast = "cleave", if = "enemies >= 2 && rage >= 45" },
+  { cast = "heroic_strike", if = "enemies < 2 && rage >= 45" },
+  { cast = "battle_shout", if = "!aura.battle_shout.up" },
+]
+rest = [
+  { cast = "cannibalize", if = "hp_pct < 0.75" },
+  { cast = "rapid_regeneration", if = "hp_pct < 0.7" },
+]

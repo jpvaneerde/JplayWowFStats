@@ -1,0 +1,60 @@
+# Deliberate differences between data/base/classes/warrior.toml and Forever's
+# spell data (build 1.60.1.70338). Every spell field `fsim audit` checks
+# matches the game. The `talent_*` entries are talent values the audit can't
+# see in the simulator's formulas (they depend on the weapon, health or a
+# spell rank) or that the simulator leaves out on purpose. The `range`,
+# `effect` and `rage` entries are notes on behaviour the audit can't check,
+# kept here so every simplification is written down in one place. "Movement
+# engine" means positions, distance and movement speed, planned next.
+
+[warrior.talent_improved_charge]
+"value.0" = "Modelled: 3/6 Rage per rank (the game's 30/60 tenths), added in Charge's own formula `r.gain + 3 * t.improved_charge`, which the check can't evaluate because it also reads the Charge rank's base Rage."
+
+[warrior.talent_deep_wounds]
+"value.0" = "Modelled: the bleed deals 20/40/60% of the main-hand weapon's average damage (with attack power) over 12 sec, in the Deep Wounds tick formula, which also reads the weapon and attack power, so the check can't evaluate it."
+
+[warrior.talent_blood_craze]
+"value.0" = "Modelled: 1/2/3% of max health over 6 sec (in 3 ticks, spell 16488), in the Blood Craze heal formula, which also reads max health, so the check can't evaluate it."
+
+[warrior.talent_gore_drinker]
+"value.1" = "Modelled: each of the 3 hits heals 0.5/1% of max health, in the Gore Drinker heal formula, which also reads max health, so the check can't evaluate it."
+
+
+
+[warrior.talent_dual_wield_specialization]
+"value.1" = "Open question: the talent tree still lists +10% off-hand Rage per rank for effect 1, but Blizzard's beta notes (Oct 1) say it was removed, and effect 1 of spell 23584 is an unexplained dummy (5), not a Rage effect. The notes win by default: opt.warrior_dws_offhand_rage = 0 (0.1 gives the talent tree's value)."
+"value.2" = "Open question: the talent tree still lists +2% off-hand hit per rank for effect 2, but Blizzard's beta notes (Oct 1) say it was removed and spell 23584 has no effect 2 at all. Not modelled; the notes win."
+
+[warrior.spearing_strike]
+effect = "Deals 120% weapon damage to Giants and Dragonkin as the tooltip says; mounted targets and the dismount are not modelled (no mounts in the sim)."
+
+[warrior.cleave]
+effect = "Hits your target and one more enemy in the fight, whatever its distance (the game: one within reach of the swing)."
+
+[warrior.whirlwind]
+effect = "Hits up to 4 enemies within 8 yards, your target first, as in the game."
+
+[warrior.thunder_clap]
+effect = "Hits up to 4 enemies within 8 yards, your target first, as in the game. The 20% attack-speed slow is modelled on each enemy it hits."
+
+[warrior.demoralizing_shout]
+effect = "Reaches every enemy in the fight (the game: 10 yards). Its attack power reduction changes nothing yet because enemies in the sim deal fixed damage."
+
+[warrior.overpower]
+effect = "The game gives Overpower charges (a separate power, spells 1282733 and 1289681); the sim uses a 5 sec window after a dodge and a 6 sec window from Bloodthrill, each used up by one Overpower."
+
+[warrior.heroic_strike]
+effect = "Extra threat is a multiplier on damage (opt.warrior_heroic_strike_threat); the game's threat bonus is not in its spell data. Revenge, Thunder Clap and Shield Slam work the same way with their own options. Threat only matters once mobs pick targets by threat."
+
+[warrior.sweeping_strikes]
+effect = "Each of the next 5 melee hits that land (within 20 sec) is repeated on a second enemy for the damage it dealt (the first target's armor, no second roll), as in the original game; a hit with no second enemy alive keeps the charge. The copy goes to the next enemy in the fight, whatever its distance."
+
+
+[warrior.slam]
+effect = "No spell pushback since build 70425 (Blizzard's notes, Oct 15). The engine has no per-spell pushback flag, so a class passive gives the warrior 100% pushback resistance; Slam is the warrior's only spell with a cast time (a racial with one, such as War Stomp, would also be spared)."
+
+[warrior.battle_shout]
+range = "Buffs the warrior only. The game's shout reaches the party (build 70338) or the raid (70425, Oct 15 notes). Waits for party members."
+
+[warrior.berserker_rage]
+effect = "With Improved Berserker Rage it also removes roots and slows (50/100%, fixed in build 70425). Extra Rage from damage taken during it is not modelled."

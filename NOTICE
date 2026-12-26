@@ -1,0 +1,7 @@
+The simulator engine (src/, data/, builds/, web/, tools/, tests/) is from
+lovelaced/forever-sim, commit 4e16279, licensed GPL-3.0-or-later:
+https://github.com/lovelaced/forever-sim
+
+Added here (2026-12-26): addon/JplayWowFStats, web/stats.html, web/stats.js,
+web/statlib.js, tests/web/statlib.test.mjs and the `imported` gear kit at the
+end of data/base/gear.toml. This project is GPL-3.0-or-later (see LICENSE).
