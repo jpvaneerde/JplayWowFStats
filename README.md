@@ -24,6 +24,14 @@ only, and nothing has run in the game.
 
 The full simulator (talent builds, comparisons) is at http://localhost:8080.
 
+## Deployment
+
+https://stats.jplay.cloud, from the `wowstats` app in jpvaneerde/argocd.
+Build the image by hand: Actions tab, `image`, Run workflow. It pushes
+`ghcr.io/jpvaneerde/jplaywowfstats`. After a new build, restart the deployment:
+
+    kubectl -n wowstats rollout restart deployment wowstats
+
 ## What to check first
 
 - **Sheet comparison.** Red rows mean the simulator's character differs from
